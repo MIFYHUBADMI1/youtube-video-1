@@ -15,6 +15,7 @@ if (RENDER_MODE) document.body.classList.add('render');
 
 const scene = new Scene(canvas);
 window.scene = scene;
+window.__duration = DURATION;
 
 const fmt = (s) => {
   const m = Math.floor(s / 60);

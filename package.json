@@ -1,10 +1,14 @@
 {
-  "name": "youtube-video-1",
+  "name": "looks-clean-bro-visuals",
   "version": "1.0.0",
-  "description": "",
+  "description": "Code-driven open-world visuals for the \"looks clean, bro\" voiceover",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "serve": "python3 -m http.server 12000 --bind 0.0.0.0",
+    "render": "node tools/render.mjs",
+    "render:preview": "node tools/render.mjs --seconds 60",
+    "snapshot": "node tools/snapshot.mjs",
+    "transcribe": "python3 tools/transcribe.py"
   },
   "repository": {
     "type": "git",
@@ -18,5 +22,6 @@
   "homepage": "https://github.com/MIFYHUBADMI1/youtube-video-1#readme",
   "devDependencies": {
     "playwright": "^1.66.1"
-  }
+  },
+  "private": true
 }

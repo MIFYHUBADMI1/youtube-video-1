@@ -38,6 +38,7 @@ export class Scene {
     this.grain = this.makeGrain();
     this.ghosts = this.makeGhosts();
     this.dust = this.makeDust();
+    this.sprites = {};
     this.resize();
   }
 
@@ -55,6 +56,84 @@ export class Scene {
     this.cam.cx = w / 2;
     this.cam.cy = h / 2;
     this.cam.fov = h * 0.92;
+    this.sprites = {};
+  }
+
+  /**
+   * Canvas2D rasterises lazily, so every blur/shadow we record gets paid for
+   * again at readback. Pre-render the expensive ones once per accent change.
+   */
+  buildSprites(accent, card) {
+    const { w, h } = this;
+
+    const vig = document.createElement('canvas');
+    vig.width = Math.round(w / 2);
+    vig.height = Math.round(h / 2);
+    const vg = vig.getContext('2d');
+    const vgr = vg.createRadialGradient(
+      vig.width / 2, vig.height / 2, vig.height * 0.32,
+      vig.width / 2, vig.height / 2, vig.height * 0.95,
+    );
+    vgr.addColorStop(0, 'rgba(0,0,0,0)');
+    vgr.addColorStop(1, 'rgba(0,0,0,0.72)');
+    vg.fillStyle = vgr;
+    vg.fillRect(0, 0, vig.width, vig.height);
+
+    const pad = 190;
+    const glow = document.createElement('canvas');
+    glow.width = Math.round(card.w + pad * 2);
+    glow.height = Math.round(card.h + pad * 2);
+    const gg = glow.getContext('2d');
+    const gx = glow.width / 2;
+    const gy = glow.height / 2;
+    const gr = gg.createRadialGradient(gx, gy, 0, gx, gy, Math.max(glow.width, glow.height) * 0.5);
+    gr.addColorStop(0, this.alpha(accent, 0.26));
+    gr.addColorStop(0.5, this.alpha(accent, 0.10));
+    gr.addColorStop(1, this.alpha(accent, 0));
+    gg.fillStyle = gr;
+    gg.fillRect(0, 0, glow.width, glow.height);
+
+    const ghostSprites = this.ghosts.map((gh) => {
+      const W = 380;
+      const H = 208;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d');
+      roundRect(g, 10, 10, W - 20, H - 20, 24);
+      g.fillStyle = '#141a26';
+      g.fill();
+      g.strokeStyle = this.alpha(accent, 0.34);
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = 'rgba(190,205,230,0.85)';
+      g.font = "700 42px 'Inter', sans-serif";
+      g.textBaseline = 'top';
+      g.fillText(gh.label, 30, 26);
+      g.fillStyle = 'rgba(150,165,190,0.7)';
+      g.font = "500 30px 'Inter', sans-serif";
+      g.fillText('♥ ' + gh.likes + '  ·  0 sales', 30, 88);
+
+      const blurred = document.createElement('canvas');
+      blurred.width = W;
+      blurred.height = H;
+      const bg = blurred.getContext('2d');
+      bg.filter = 'blur(5px)';
+      bg.drawImage(c, 0, 0);
+      return blurred;
+    });
+
+    const overlay = document.createElement('canvas');
+    overlay.width = Math.round(w);
+    overlay.height = Math.round(h);
+    const og = overlay.getContext('2d');
+    og.drawImage(vig, 0, 0, overlay.width, overlay.height);
+    og.globalAlpha = 0.05;
+    og.fillStyle = og.createPattern(this.grain, 'repeat');
+    og.fillRect(0, 0, overlay.width, overlay.height);
+
+    this.sprites = { vig, glow, ghostSprites, overlay };
+    this.spritesAccent = accent;
   }
 
   makeGrain() {
@@ -152,13 +231,17 @@ export class Scene {
     this.glowLevel.target = 0.28 + pulses * 0.7;
     this.glowLevel.step(1 / 60);
 
+    const card = this.cardRect();
+    if (this.spritesAccent !== ch.accent || !this.sprites.glow) {
+      this.buildSprites(ch.accent, card);
+    }
+
     this.drawBackground(t, ch);
     this.drawGrid(t, ch);
     this.drawDust(t, ch);
     this.drawGhosts(t, ch);
 
     const cues = activeCues(t);
-    const card = this.cardRect();
 
     this.drawPropPanel(t, ch, cues);
     this.drawConnectors(t, cues, card);
@@ -223,12 +306,10 @@ export class Scene {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    const glowColor = ch.accent;
-    const rg = ctx.createRadialGradient(w / 2, h * 0.46, 0, w / 2, h * 0.46, h * 0.86);
-    rg.addColorStop(0, this.alpha(glowColor, 0.13 + this.glowLevel.value * 0.16));
-    rg.addColorStop(0.5, this.alpha(glowColor, 0.045));
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rg;
+    const g2 = ctx.createLinearGradient(0, h * 0.2, 0, h * 0.9);
+    g2.addColorStop(0, this.alpha(ch.accent, 0.05 + this.glowLevel.value * 0.05));
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
   }
 
@@ -338,22 +419,8 @@ export class Scene {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(gh.rot);
-      ctx.globalAlpha = (0.035 + dn * 0.10) * bottomFade * depthFade;
-      ctx.filter = `blur(${(1.6 + (1 - dn) * 3.4).toFixed(1)}px)`;
-      roundRect(ctx, -cw / 2, -chh / 2, cw, chh, 12 * s);
-      ctx.fillStyle = '#141a26';
-      ctx.fill();
-      ctx.strokeStyle = this.alpha(ch.accent, 0.32);
-      ctx.lineWidth = Math.max(0.5, 1.2 * s);
-      ctx.stroke();
-      ctx.filter = 'none';
-      ctx.fillStyle = 'rgba(190,205,230,0.85)';
-      setFont(ctx, 700, Math.max(6, 21 * s));
-      ctx.textBaseline = 'top';
-      ctx.fillText(gh.label, -cw / 2 + 13 * s, -chh / 2 + 12 * s);
-      ctx.fillStyle = 'rgba(150,165,190,0.7)';
-      setFont(ctx, 500, Math.max(5, 15 * s));
-      ctx.fillText('♥ ' + gh.likes + '  ·  0 sales', -cw / 2 + 13 * s, -chh / 2 + 42 * s);
+      ctx.globalAlpha = (0.045 + dn * 0.13) * bottomFade * depthFade;
+      ctx.drawImage(this.sprites.ghostSprites[this.ghosts.indexOf(gh)], -cw / 2, -chh / 2, cw, chh);
       ctx.restore();
     }
   }
@@ -640,7 +707,7 @@ export class Scene {
     ctx.scale(pop, pop);
 
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
-    ctx.shadowBlur = 26 * s;
+    ctx.shadowBlur = 16 * s;
     ctx.shadowOffsetY = 10 * s;
     roundRect(ctx, -geo.w / 2, -geo.h / 2, geo.w, geo.h, 18 * s);
     ctx.fillStyle = 'rgba(251,252,254,0.99)';
@@ -687,7 +754,7 @@ export class Scene {
     ctx.scale(lerp(1.1, 1, easeOutQuint(slam)), lerp(1.1, 1, easeOutQuint(slam)));
 
     ctx.shadowColor = this.alpha(C.danger, 0.34);
-    ctx.shadowBlur = 30 * s;
+    ctx.shadowBlur = 18 * s;
     roundRect(ctx, -geo.w / 2, -geo.h / 2, geo.w, geo.h, 12 * s);
     ctx.fillStyle = 'rgba(9,9,11,0.96)';
     ctx.fill();
@@ -853,14 +920,8 @@ export class Scene {
     const x = -w / 2;
     const y = -h / 2;
 
-    // ambient glow
-    ctx.save();
-    ctx.shadowColor = dark ? this.alpha(C.danger, 0.34) : 'rgba(150,185,255,0.42)';
-    ctx.shadowBlur = 90 * s;
-    roundRect(ctx, x, y, w, h, 30 * s);
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fill();
-    ctx.restore();
+    const gl = this.sprites.glow;
+    ctx.drawImage(gl, x + w / 2 - gl.width / 2, y + h / 2 - gl.height / 2);
 
     // body
     roundRect(ctx, x, y, w, h, 30 * s);
@@ -1256,24 +1317,7 @@ export class Scene {
 
   drawPostFx(t, ch) {
     const { ctx, w, h } = this;
-    // vignette
-    const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.32, w / 2, h / 2, h * 0.95);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.72)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-
-    // grain
-    ctx.save();
-    ctx.globalAlpha = 0.035;
-    ctx.globalCompositeOperation = 'overlay';
-    const ox = -Math.floor(hash(Math.floor(t * 24)) * 200);
-    const oy = -Math.floor(hash(Math.floor(t * 24) + 99) * 200);
-    const pat = ctx.createPattern(this.grain, 'repeat');
-    ctx.translate(ox, oy);
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, w + 220, h + 220);
-    ctx.restore();
+    ctx.drawImage(this.sprites.overlay, 0, 0, w, h);
 
     // dark-truth flash
     const p = this.pulse(t);
