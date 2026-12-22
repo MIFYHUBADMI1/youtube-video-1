@@ -4,7 +4,7 @@
   "description": "Code-driven open-world visuals for the \"looks clean, bro\" voiceover",
   "main": "index.js",
   "scripts": {
-    "serve": "python3 -m http.server 12000 --bind 0.0.0.0",
+    "serve": "node tools/serve.mjs 12000",
     "render": "node tools/render.mjs",
     "render:preview": "node tools/render.mjs --seconds 60",
     "snapshot": "node tools/snapshot.mjs",
