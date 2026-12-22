@@ -30,6 +30,26 @@ if (scale !== 1) {
 const mounted = new Map();
 let currentKey = null;
 
+const lerp2 = (a, b, t) => a + (b - a) * t;
+const clamp2 = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease2 = (t) => 1 - Math.pow(1 - t, 3);
+
+/** Camera on the set: centre x,y at zoom z. Push/pull and pan come free. */
+function applyCamera(el, shot, t) {
+  const f = shot.frame;
+  if (!f) {
+    el.style.transform = 'none';
+    return;
+  }
+  const dur = Math.min(2.8, shot.t1 - shot.t0);
+  const p = ease2(clamp2((t - shot.t0) / dur));
+  const z = lerp2(f.z0, f.z1 ?? f.z0, p);
+  const x = lerp2(f.x0, f.x1 ?? f.x0, p);
+  const y = lerp2(f.y0, f.y1 ?? f.y0, p);
+  el.style.transformOrigin = '0 0';
+  el.style.transform = `translate(${(960 - x * z).toFixed(2)}px, ${(540 - y * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+}
+
 function ensure(sceneName, shot) {
   const key = sceneName === 'handoff' ? `handoff:${shot.phase}` : sceneName;
   if (!mounted.has(key)) {
@@ -42,7 +62,7 @@ function ensure(sceneName, shot) {
     mounted.get(key).el.classList.add('on');
     currentKey = key;
   }
-  return mounted.get(key).api;
+  return mounted.get(key);
 }
 
 /* ---------------------------------------------------------- captions */
@@ -107,8 +127,9 @@ function updateCaption(t) {
 
 export function setTime(t) {
   const shot = shotAt(t);
-  const api = ensure(shot.scene, shot);
-  api.update(t, shot);
+  const entry = ensure(shot.scene, shot);
+  entry.api.update(t, shot);
+  applyCamera(entry.el, shot, t);
   updateCaption(t);
 }
 

@@ -115,11 +115,11 @@ html, body {
 .stripe-empty { padding: 34px; text-align: center; color: #8792a2; font-size: 14px; }
 
 /* ============================================================ DESK ==== */
-.desk { background: #05060a; overflow: hidden; }
+.desk { background: #05060a; }
 .desk-room {
   position: absolute; inset: 0;
   background:
-    radial-gradient(70% 55% at 50% 46%, rgba(90,130,190,0.16) 0%, rgba(6,8,13,0) 70%),
+    radial-gradient(72% 58% at 50% 46%, rgba(105,145,205,0.30) 0%, rgba(6,8,13,0) 72%),
     linear-gradient(#04050a, #070a11 60%, #04050a);
 }
 .desk-window {
@@ -136,15 +136,15 @@ html, body {
   position: absolute; left: 50%; top: 19%; width: 780px; height: 452px; transform: translateX(-50%);
   border-radius: 10px; background: linear-gradient(160deg, #16202e, #0b1018);
   outline: 8px solid #07090d;
-  box-shadow: 0 0 120px 30px rgba(110,168,255,0.16), 0 40px 80px rgba(0,0,0,0.7);
+  box-shadow: 0 0 150px 46px rgba(110,168,255,0.26), 0 40px 80px rgba(0,0,0,0.7);
   overflow: hidden;
 }
 .desk-monitor .glow { position: absolute; inset: 0; background: radial-gradient(80% 80% at 50% 30%, rgba(190,215,255,0.22), rgba(0,0,0,0) 70%); }
 .desk-monitor .code { position: absolute; left: 26px; top: 26px; right: 26px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 2.0; color: rgba(190,210,240,0.55); }
 .desk-monitor .code i { display: inline-block; height: 9px; border-radius: 3px; background: rgba(160,195,255,0.30); vertical-align: middle; }
 .desk-person { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: 620px; height: 430px; }
-.desk-person .head { position: absolute; left: 40%; top: 0; width: 128px; height: 148px; border-radius: 50% 50% 46% 46%; background: #05070b; box-shadow: 0 -2px 0 rgba(150,190,255,0.30), 0 0 70px rgba(110,168,255,0.12); }
-.desk-person .torso { position: absolute; left: 12%; top: 132px; width: 76%; height: 300px; border-radius: 46% 46% 0 0; background: #04060a; box-shadow: inset 0 2px 0 rgba(150,190,255,0.22); }
+.desk-person .head { position: absolute; left: 40%; top: 0; width: 128px; height: 148px; border-radius: 50% 50% 46% 46%; background: #0b1220; box-shadow: 0 -3px 0 rgba(160,200,255,0.55), 0 0 90px rgba(110,168,255,0.20); }
+.desk-person .torso { position: absolute; left: 12%; top: 132px; width: 76%; height: 300px; border-radius: 46% 46% 0 0; background: #080e17; box-shadow: inset 0 3px 0 rgba(160,200,255,0.40); }
 .desk-table { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(#0a0d13, #05070a); }
 .desk-table::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(150,190,255,0.34), rgba(0,0,0,0)); }
 .desk-lamp { position: absolute; left: 50%; top: 4%; width: 900px; height: 900px; transform: translateX(-50%); background: radial-gradient(circle, rgba(150,195,255,0.10), rgba(0,0,0,0) 62%); }

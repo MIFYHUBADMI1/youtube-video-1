@@ -213,11 +213,6 @@ function buildFeed(el) {
       const drift = t < 15.2 ? t * 7 : 106.4 + (t - 15.2) * 1.4;
       scroll.style.transform = `translateY(${250 - (keyOffset || 0) - drift}px)`;
 
-      const [s0, s1] = shot.push || [1, 1.02];
-      const scale = lerp(s0, s1, ease(p));
-      inner.style.transform = `scale(${scale})`;
-      inner.style.transformOrigin = '50% 42%';
-
       if (shot.mode === 'engage') {
         const likes = Math.round(lerp(0, 14, inv(1.0, 6.0, local)));
         keyLike.textContent = String(likes);
@@ -225,6 +220,7 @@ function buildFeed(el) {
         keyReply.textContent = String(Math.round(lerp(0, 3, inv(2.2, 7.5, local))));
         [...keyReplies.children].forEach((r, i) => {
           const a = inv(2.4 + i * 1.4, 3.2 + i * 1.4, local);
+          r.style.display = a > 0 ? 'flex' : 'none';
           r.style.opacity = a.toFixed(3);
           r.style.transform = `translateX(${(1 - a) * 12}px)`;
         });
@@ -295,9 +291,6 @@ function buildStripe(el) {
     update(t, shot) {
       const local = t - shot.t0;
       const p = clamp(local / (shot.t1 - shot.t0 + 0.001));
-      const scale = lerp(1.0, 1.035, ease(p));
-      el.style.transform = `scale(${scale})`;
-      el.style.transformOrigin = '50% 50%';
       // the badge breathes once, so the eye lands on the failure
       const gl = 0.85 + 0.15 * Math.sin(local * 7.5);
       badge.style.opacity = gl.toFixed(3);
@@ -353,9 +346,6 @@ function buildDesk(el) {
     update(t, shot) {
       const local = t - shot.t0;
       const p = clamp(local / (shot.t1 - shot.t0 + 0.001));
-      const s = lerp(1.0, 1.07, ease(p));
-      el.style.transform = `scale(${s})`;
-      el.style.transformOrigin = '50% 58%';
       monitor.style.filter = `brightness(${(1 + Math.sin(local * 1.6) * 0.03).toFixed(3)})`;
       person.style.transform = `translateX(-50%) translateY(${Math.sin(local * 0.9) * 2}px)`;
     },
