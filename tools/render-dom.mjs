@@ -28,7 +28,9 @@ const FROM = arg('from', 0);
 const SECONDS = arg('seconds', 30);
 const SCALE = arg('scale', 0.5);
 const OUT = path.join('out', str('out', 'proto.mp4'));
-const AUDIO = 'full video audio.mp3';
+// prefer the loudness-matched copy; the untouched master is the fallback
+const MATCHED = 'out/audio-master-loudness-matched.wav';
+const AUDIO = fs.existsSync(MATCHED) ? MATCHED : 'full video audio.mp3';
 const VW = Math.round(1920 * SCALE);
 const VH = Math.round(1080 * SCALE);
 
