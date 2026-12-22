@@ -17,6 +17,10 @@ import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const argv = process.argv.slice(2);
+const str = (name, fallback) => {
+  const i = argv.indexOf(`--${name}`);
+  return i === -1 ? fallback : argv[i + 1];
+};
 const arg = (name, fallback) => {
   const i = argv.indexOf(`--${name}`);
   return i === -1 ? fallback : Number(argv[i + 1]);
@@ -25,10 +29,13 @@ const arg = (name, fallback) => {
 const FPS = arg('fps', 30);
 const FROM = arg('from', 0);
 const SECONDS = arg('seconds', 0);
-const PAGE = 'http://localhost:12000/?render=1';
 const AUDIO = 'full video audio.mp3';
 const OUT_DIR = 'out';
-const OUT_FILE = path.join(OUT_DIR, 'looks-clean-bro.mp4');
+const SCALE = arg('scale', 1);
+const VW = Math.round(1920 * SCALE);
+const VH = Math.round(1080 * SCALE);
+const OUT_FILE = path.join(OUT_DIR, str('out', 'looks-clean-bro.mp4'));
+const PAGE = `http://localhost:12000/?render=1${SCALE !== 1 ? `&scale=${SCALE}` : ''}`;
 const SINK_PORT = 12001;
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -48,7 +55,7 @@ function startFfmpeg() {
     '-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-i', AUDIO,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
+    '-c:v', 'libx264', '-preset', SCALE < 1 ? 'veryfast' : 'medium', '-crf', SCALE < 1 ? '28' : '20',
     '-pix_fmt', 'yuv420p', '-g', String(FPS * 2),
     '-c:a', 'aac', '-b:a', '192k',
     '-movflags', '+faststart',
@@ -119,7 +126,7 @@ const browser = await chromium.launch({
   args: ['--disable-accelerated-2d-canvas', '--disable-gpu', '--force-color-profile=srgb'],
 });
 const page = await browser.newPage({
-  viewport: { width: 1920, height: 1080 },
+  viewport: { width: VW, height: VH },
   deviceScaleFactor: 1,
 });
 page.setDefaultTimeout(0);

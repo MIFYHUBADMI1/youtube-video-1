@@ -5,6 +5,7 @@ import {
 import { CUES, DURATION, activeCues, chapterAt } from './cues.js';
 import { Ambient } from './ambient.js';
 import { cutawayAt, drawCutaway, drawDistantPosts } from './world.js';
+import { drawBeat, drawBait } from './beats.js';
 
 const C = {
   bgTop: '#04050a',
@@ -254,13 +255,9 @@ export class Scene {
     if (cutting) {
       drawCutaway(this, t, ch);
     } else {
-      this.drawPropPanel(t, ch, cues);
-      this.drawConnectors(t, placed, card);
-      this.drawPopups(t, placed, card);
-      this.drawChips(t, cues, card);
-      this.drawCard(t, ch, cues, card);
-      this.drawLoomScript(t, card);
-      this.drawCursor(t, card, cues);
+      drawBeat(this, t, ch);
+      drawBait(this, t, ch);
+      this.drawQuips(t, ch, cues);
     }
     this.drawCaption(t, ch, card);
     this.ambient.drawFlybys(this, t, ch);
@@ -277,6 +274,70 @@ export class Scene {
       if (age > 0 && age < 0.55) p = Math.max(p, 1 - age / 0.55);
     }
     return p;
+  }
+
+
+  /** Jokes and dark thoughts, pinned to the side columns. */
+  drawQuips(t, ch, cues) {
+    const g = this.ctx;
+    const { w } = this;
+
+    for (const kind of ['light', 'dark']) {
+      const mine = cues
+        .filter((c) => c.kind === kind)
+        .sort((a, b) => a.t - b.t);
+
+      mine.forEach((c, i) => {
+        const grow = easeOutBack(clamp(c.age * 5));
+        const fade = 1 - clamp(inv(c.life - 0.45, c.life, c.age));
+        if (fade <= 0.01) return;
+
+        const left = kind === 'light';
+        const bw = 384;
+        setFont(g, 700, 19, 'Inter');
+        const lines = wrap(g, c.text, bw - 44).slice(0, 3);
+        const bh = 46 + lines.length * 26;
+        const x = left ? 36 : w - 36 - bw;
+        const y = 178 + i * 132;
+
+        g.save();
+        g.globalAlpha = fade;
+        g.translate(x + bw / 2, y + bh / 2);
+        g.scale(lerp(0.82, 1, grow), lerp(0.82, 1, grow));
+        g.rotate((left ? -1 : 1) * 0.012);
+        g.translate(-bw / 2, -bh / 2);
+
+        if (left) {
+          roundRect(g, 0, 0, bw, bh, 16);
+          g.fillStyle = 'rgba(244,239,230,0.98)';
+          g.fill();
+          g.fillStyle = 'rgba(0,0,0,0.12)';
+          g.fillRect(0, bh - 4, bw, 4);
+        } else {
+          roundRect(g, 0, 0, bw, bh, 10);
+          g.fillStyle = 'rgba(14,9,12,0.96)';
+          g.fill();
+          g.strokeStyle = 'rgba(255,77,94,0.55)';
+          g.lineWidth = 1.5;
+          g.stroke();
+          g.fillStyle = 'rgba(255,77,94,0.9)';
+          g.fillRect(0, 0, 3, bh);
+        }
+
+        setFont(g, 700, 19, 'Inter');
+        g.fillStyle = left ? C.ink : 'rgba(236,240,248,0.96)';
+        g.textAlign = 'left';
+        g.textBaseline = 'alphabetic';
+        lines.forEach((line, li) => {
+          g.fillText(line, 22, 38 + li * 26);
+        });
+
+        setFont(g, 600, 11, 'JetBrains Mono');
+        g.fillStyle = left ? 'rgba(20,22,26,0.45)' : 'rgba(255,110,124,0.75)';
+        g.fillText(left ? 'WHAT YOU TELL YOURSELF' : 'REALITY_CHECK', 22, bh - 18);
+        g.restore();
+      });
+    }
   }
 
   drawWorldLayer(t, ch) {
