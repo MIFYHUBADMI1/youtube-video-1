@@ -17,13 +17,14 @@ const C = {
   amber: '#ffb454',
 };
 
+/** Fractions of the card box, aligned to the glyphs drawn in drawCard. */
 const ANCHORS = {
-  likes: { x: 0.30, y: 0.72 },
-  replies: { x: 0.52, y: 0.72 },
-  mrr: { x: 0.50, y: 0.93 },
-  chart: { x: 0.80, y: 0.90 },
-  title: { x: 0.50, y: 0.30 },
-  stripe: { x: 0.22, y: 0.93 },
+  likes: { x: 0.052, y: 0.645 },
+  replies: { x: 0.138, y: 0.645 },
+  mrr: { x: 0.05, y: 0.94 },
+  stripe: { x: 0.05, y: 0.94 },
+  chart: { x: 0.93, y: 0.525 },
+  title: { x: 0.5, y: 0.2 },
 };
 
 export class Scene {
@@ -33,7 +34,6 @@ export class Scene {
     this.cam = new Camera();
     this.drag = { x: 0, y: 0, tx: 0, ty: 0 };
     this.captionWords = [];
-    this.cardScale = new Spring(1, 220, 20);
     this.glowLevel = new Spring(0.35, 60, 12);
     this.grain = this.makeGrain();
     this.ghosts = this.makeGhosts();
@@ -184,7 +184,6 @@ export class Scene {
       }
     }
     this.captionWords = words;
-    this.wordStart = words.map((w) => w.s);
   }
 
   /* ------------------------------------------------------------- captions */
@@ -242,12 +241,14 @@ export class Scene {
     this.drawGhosts(t, ch);
 
     const cues = activeCues(t);
+    const placed = this.placeCues(cues, card);
 
     this.drawPropPanel(t, ch, cues);
-    this.drawConnectors(t, cues, card);
-    this.drawPopups(t, cues, card);
+    this.drawConnectors(t, placed, card);
+    this.drawPopups(t, placed, card);
     this.drawChips(t, cues, card);
     this.drawCard(t, ch, cues, card);
+    this.drawLoomScript(t, card);
     this.drawCursor(t, card, cues);
     this.drawCaption(t, ch, card);
     this.drawHud(t, ch);
@@ -607,16 +608,14 @@ export class Scene {
 
   /* ----------------------------------------------------------- connectors */
 
-  drawConnectors(t, cues, card) {
+  drawConnectors(t, placed, card) {
     const { ctx } = this;
-    for (const c of cues) {
-      if (!c.anchor || (c.kind !== 'light' && c.kind !== 'dark')) continue;
+    for (const { cue: c, geo } of placed) {
+      if (!c.anchor) continue;
       const a = ANCHORS[c.anchor];
       if (!a) continue;
       const tx = card.x + card.w * a.x;
       const ty = card.y + card.h * a.y;
-      const geo = this.popupRect(c, card);
-      if (!geo) continue;
       const sx = c.kind === 'light' ? geo.x + geo.w : geo.x;
       const sy = geo.y + geo.h * 0.5;
       const mx = (sx + tx) / 2;
@@ -682,16 +681,32 @@ export class Scene {
     };
   }
 
-  drawPopups(t, cues, card) {
-    const s = card.s;
-    let li = 0;
-    let di = 0;
+  /** Slot for a cue, fixed for its whole life so neighbours never shift it. */
+  slotFor(c) {
+    let slot = 0;
+    for (const o of CUES) {
+      if (o === c) break;
+      if (o.kind !== c.kind) continue;
+      const dur = o.dur ?? 5;
+      if (o.t <= c.t && c.t <= o.t + dur) slot++;
+    }
+    return slot;
+  }
+
+  placeCues(cues, card) {
+    const out = [];
     for (const c of cues) {
       if (c.kind !== 'light' && c.kind !== 'dark') continue;
-      const stack = c.kind === 'light' ? li++ : di++;
-      const cue = { ...c, stack };
-      const geo = this.popupRect(cue, card);
-      if (c.kind === 'light') this.drawBubble(t, cue, geo, s);
+      const geo = this.popupRect({ ...c, stack: this.slotFor(c) }, card);
+      out.push({ cue: c, geo });
+    }
+    return out;
+  }
+
+  drawPopups(t, placed, card) {
+    const s = card.s;
+    for (const { cue, geo } of placed) {
+      if (cue.kind === 'light') this.drawBubble(t, cue, geo, s);
       else this.drawTerminal(t, cue, geo, s);
     }
   }
@@ -699,7 +714,7 @@ export class Scene {
   drawBubble(t, c, geo, s) {
     const { ctx } = this;
     const pop = easeOutBack(clamp(c.age / 0.42), 2.2);
-    const fade = clamp(1 - inv(c.life - 0.45, c.life, c.age));
+    const fade = clamp(1 - inv(c.life - 0.3, c.life, c.age));
 
     ctx.save();
     ctx.globalAlpha = fade;
@@ -710,7 +725,7 @@ export class Scene {
     ctx.shadowBlur = 16 * s;
     ctx.shadowOffsetY = 10 * s;
     roundRect(ctx, -geo.w / 2, -geo.h / 2, geo.w, geo.h, 18 * s);
-    ctx.fillStyle = 'rgba(251,252,254,0.99)';
+    ctx.fillStyle = '#fbfcfe';
     ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
@@ -745,7 +760,7 @@ export class Scene {
   drawTerminal(t, c, geo, s) {
     const { ctx } = this;
     const slam = clamp(c.age / 0.18);
-    const fade = clamp(1 - inv(c.life - 0.45, c.life, c.age));
+    const fade = clamp(1 - inv(c.life - 0.3, c.life, c.age));
     const shake = (1 - clamp(c.age / 0.4)) * 7 * s * Math.sin(c.age * 90);
 
     ctx.save();
@@ -1192,6 +1207,105 @@ export class Scene {
   }
 
   /* ------------------------------------------------------------ captions */
+
+  /**
+   * The 4-line Loom script is the payoff the hook promised, so it takes the
+   * frame over entirely while the voiceover reads the lines out.
+   */
+  drawLoomScript(t, card) {
+    const START = 767.5;
+    const END = 793;
+    if (t < START || t > END) return;
+
+    const { ctx } = this;
+    const s = card.s;
+    const enter = easeOutCubic(inv(START, START + 0.6, t));
+    const exit = 1 - easeOutCubic(inv(END - 0.6, END, t));
+    const alpha = Math.min(enter, exit);
+
+    const w = card.w;
+    const h = 356 * s;
+    const cx = card.cx;
+    const cy = card.cy;
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.scale(lerp(0.97, 1, enter), lerp(0.97, 1, enter));
+    ctx.translate(-cx, -cy);
+
+    // scrim must cover the whole hero card, not just the panel
+    ctx.fillStyle = '#04060b';
+    roundRect(ctx, card.x - 40 * s, card.y - 40 * s, card.w + 80 * s, card.h + 80 * s, 40 * s);
+    ctx.fill();
+
+    roundRect(ctx, x, y, w, h, 22 * s);
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, 'rgba(13,18,26,0.99)');
+    bg.addColorStop(1, 'rgba(8,11,17,0.99)');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = this.alpha(C.green, 0.45);
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    const pad = 34 * s;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    // header
+    const rec = 0.55 + Math.sin(t * 6) * 0.45;
+    ctx.fillStyle = this.alpha(C.danger, rec);
+    ctx.beginPath();
+    ctx.arc(x + pad + 5 * s, y + pad + 7 * s, 5 * s, 0, 7);
+    ctx.fill();
+    setFont(ctx, 700, 12 * s, 'JetBrains Mono');
+    ctx.fillStyle = this.alpha(C.green, 0.95);
+    ctx.fillText('THE 60-SECOND LOOM', x + pad + 20 * s, y + pad);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(150,165,190,0.7)';
+    ctx.fillText('4 LINES · 10 BUSINESSES', x + w - pad, y + pad);
+    ctx.textAlign = 'left';
+
+    const rows = [
+      { at: 769.5, n: '01', text: 'Hey {name} — I noticed you handle {task} by hand.' },
+      { at: 775.2, n: '02', text: 'I built a small tool that cuts that to two minutes.' },
+      { at: 780.2, n: '03', text: 'Here is the one feature that matters, with your logo.' },
+      { at: 785.9, n: '04', text: 'Free for two weeks — just reply yes.' },
+    ];
+
+    const rowH = 68 * s;
+    rows.forEach((r, i) => {
+      const ry = y + pad + 40 * s + i * rowH;
+      const a = clamp((t - r.at) / 0.45);
+      if (a <= 0) return;
+      const slide = (1 - easeOutCubic(a)) * 18 * s;
+
+      ctx.save();
+      ctx.globalAlpha = alpha * a;
+      ctx.translate(slide, 0);
+
+      roundRect(ctx, x + pad, ry, w - pad * 2, rowH - 12 * s, 10 * s);
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      ctx.fill();
+      ctx.fillStyle = this.alpha(C.green, 0.9);
+      ctx.fillRect(x + pad, ry + 8 * s, 2.4 * s, rowH - 28 * s);
+
+      setFont(ctx, 700, 13 * s, 'JetBrains Mono');
+      ctx.fillStyle = this.alpha(C.green, 0.95);
+      ctx.textBaseline = 'top';
+      ctx.fillText(r.n, x + pad + 16 * s, ry + 14 * s);
+
+      setFont(ctx, 600, 21 * s);
+      ctx.fillStyle = 'rgba(233,240,250,0.97)';
+      ctx.fillText(r.text, x + pad + 52 * s, ry + 12 * s);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
 
   drawCaption(t, ch, card) {
     const { ctx, w, h } = this;
