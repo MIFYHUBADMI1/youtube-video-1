@@ -91,42 +91,64 @@ const PLAN = [
   { t0: 1035.5, t1: 1048.7, set: 'desk' },
 ];
 
+/* One look per visit, so no two returns to the desk match. */
+let deskIdx = 0;
+const VARIANT_FOR_BEAT = PLAN.map((b) =>
+  b.set === 'desk' ? ['night', 'late', 'dawn', 'messy', 'dark', 'work'][deskIdx++ % 6] : null);
+if (deskIdx < 6) throw new Error(`only ${deskIdx} desk beats; variants will repeat`);
+
 /* Where the eye should be in each set, and how tight we may go before
    the framing starts cutting the set's own furniture. */
 const FOCUS = {
-  feed: [920, 500, 1.50],
-  stripe: [1000, 560, 1.45],
-  desk: [960, 480, 1.40],
-  deskday: [920, 500, 1.35],
-  editor: [980, 540, 1.40],
-  email: [900, 620, 1.45],
-  reviews: [960, 500, 1.40],
-  loom: [900, 700, 1.35],
-  atai: [960, 540, 1.20],
-  whiteboard: [960, 540, 1.14],
-  clinic: [900, 520, 1.40],
-  theater: [960, 600, 1.30],
-  graveyard: [920, 560, 1.35],
-  maze: [960, 540, 1.30],
-  room: [960, 570, 1.30],
-  casino: [1000, 620, 1.45],
-  handoff: [960, 540, 1.16],
-  title: [960, 540, 1.10],
+  feed: [920, 500, 1.45],
+  stripe: [1010, 560, 1.30],
+  desk: [960, 480, 1.36],
+  deskday: [940, 500, 1.30],
+  editor: [1090, 540, 1.20],
+  email: [1180, 620, 1.34],
+  reviews: [960, 500, 1.12],
+  loom: [960, 520, 1.10],
+  atai: [960, 540, 1.10],
+  whiteboard: [960, 540, 1.12],
+  clinic: [940, 520, 1.24],
+  theater: [960, 600, 1.26],
+  graveyard: [920, 560, 1.30],
+  maze: [960, 540, 1.28],
+  room: [960, 570, 1.26],
+  casino: [1000, 620, 1.38],
+  handoff: [960, 540, 1.14],
+  title: [960, 540, 1.08],
 };
+
+/* Never let the camera look past the edge of the set: that is what put
+   black slicks down one side of the wide screens. */
+function clampFrame(fr) {
+  const axis = (v, z, size) => {
+    const half = size / (2 * z);
+    if (half * 2 >= size) return size / 2;
+    return Math.min(size - half, Math.max(half, v));
+  };
+  return {
+    x0: axis(fr.x0, fr.z0, 1920), x1: axis(fr.x1, fr.z1, 1920),
+    y0: axis(fr.y0, fr.z0, 1080), y1: axis(fr.y1, fr.z1, 1080),
+    z0: fr.z0, z1: fr.z1,
+  };
+}
 
 /* Five framings, cycled. Every one moves. */
 function framing(set, i, n) {
   const [fx, fy, zmax] = FOCUS[set] ?? [960, 540, 1.3];
   const k = i % 5;
   const r = (v) => Math.min(zmax, v);
-  if (k === 0) return { x0: 960, y0: 540, z0: 1.0, x1: 960, y1: 540, z1: r(1.06) };
-  if (k === 1) return { x0: fx, y0: fy, z0: r(1.24), x1: fx, y1: fy, z1: r(1.38) };
+  const out = (fr) => clampFrame(fr);
+  if (k === 0) return out({ x0: 960, y0: 540, z0: 1.0, x1: 960, y1: 540, z1: r(1.06) });
+  if (k === 1) return out({ x0: fx, y0: fy, z0: r(1.24), x1: fx, y1: fy, z1: r(1.38) });
   if (k === 2) {
     const dir = i % 2 === 0 ? 1 : -1;
-    return { x0: fx - 130 * dir, y0: fy + 20, z0: r(1.18), x1: fx + 130 * dir, y1: fy - 20, z1: r(1.22) };
+    return out({ x0: fx - 90 * dir, y0: fy + 20, z0: r(1.16), x1: fx + 90 * dir, y1: fy - 20, z1: r(1.20) });
   }
-  if (k === 3) return { x0: fx + 40, y0: fy - 30, z0: r(1.46), x1: fx + 60, y1: fy - 40, z1: r(1.56) };
-  return { x0: fx, y0: fy, z0: r(1.34), x1: 960, y1: 540, z1: 1.0 };
+  if (k === 3) return out({ x0: fx + 30, y0: fy - 24, z0: r(1.46), x1: fx + 50, y1: fy - 34, z1: r(1.54) });
+  return out({ x0: fx, y0: fy, z0: r(1.34), x1: 960, y1: 540, z1: 1.0 });
   void n;
 }
 
@@ -156,9 +178,13 @@ const counts = {};
 PLAN.forEach((beat, bi) => {
   const n = weights[bi];
   const dur = (beat.t1 - beat.t0) / n;
+  const prevSet = bi > 0 ? PLAN[bi - 1].set : null;
+  // a dissolve is earned by a jump: a return to the desk, or leaving a slate
+  const dissolves = beat.set !== prevSet && (beat.set === 'desk' || prevSet === 'title');
   for (let i = 0; i < n; i++) {
     const set = beat.set;
-    counts[set] = (counts[set] || 0) + 1;
+    const visit = counts[set] || 0;
+    counts[set] = visit + 1;
     const extra = {};
     if (beat.mode) extra.mode = beat.mode;
     if (beat.phase) extra.phase = beat.phase;
@@ -174,12 +200,16 @@ PLAN.forEach((beat, bi) => {
     if (set === 'feed') extra.anchor = (beat.anchor ?? 2) + (counts[set] % 5);
     if (set === 'editor') extra.file = counts[set] % 3;
     if (set === 'room') extra.fill = beat.t0 > 965;
+    if (set === 'desk') extra.variant = VARIANT_FOR_BEAT[bi];
+    if (dissolves && i === 0) extra.dissolve = 0.4;
 
     shots.push({
       t0: +(beat.t0 + i * dur).toFixed(2),
       t1: +(beat.t0 + (i + 1) * dur).toFixed(2),
       set,
-      frame: framing(set, i, n),
+      // the framing index keeps climbing per set, so a return never opens
+      // on the same move the previous visit ended with
+      frame: framing(set, visit, n),
       ...extra,
     });
   }

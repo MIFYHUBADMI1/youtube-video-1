@@ -148,66 +148,80 @@ const SIGNATURE = 'jane';
 
 function buildEmail(el) {
   el.className = 'ml';
+  const shell = h('div');
+  shell.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;background:#eef1f5';
+  shell.appendChild(browserBar('mail.example.com/u/0/drafts'));
+  const grid = h('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:260px minmax(0,1fr);flex:1;min-height:0';
+  shell.appendChild(grid);
+  el.appendChild(shell);
+
   const nav = h('div', 'ml-nav');
   nav.appendChild(h('div', 'w', 'mail'));
-  ['Inbox', 'Starred', 'Sent', 'Drafts', 'Spam'].forEach((t, i) => {
+  ['Inbox', 'Starred', 'Sent', 'Drafts', 'Spam'].forEach((t) => {
     nav.appendChild(h('div', `ml-item${t === 'Drafts' ? ' on' : ''}`, t));
   });
-  el.appendChild(nav);
+  grid.appendChild(nav);
 
   const main = h('div', 'ml-main');
   const compose = h('div', 'ml-compose');
-  const to = h('div', 'to', 'To: office@brightsmiledental.com');
-  compose.appendChild(to);
+  compose.style.maxWidth = '1060px';
+  const subj = h('div');
+  subj.style.cssText = 'font-size:22px;font-weight:800;color:#111827;padding:0 0 12px;border-bottom:1px solid #eef1f5';
+  subj.textContent = 'Booking for Bright Smile Dental';
+  compose.appendChild(subj);
+  compose.appendChild(h('div', 'to', 'To: office@brightsmiledental.com'));
   const txt = h('div', 'txt');
+  txt.style.fontSize = '19px';
+  txt.style.lineHeight = '1.75';
   txt.innerHTML = `Hi — I noticed you take bookings by phone.<br><br>
-  I built a small tool that lets patients book online in about 30 seconds.<br>
-  Here is a 60 second video with your clinic name in it.<br><br>
-  If it is useful, just reply yes and I will set it up.<br><br>
-  — ${SIGNATURE}`;
+    I built a small tool that lets patients book online in about 30 seconds.<br>
+    Here is a 60 second video with your clinic name in it.<br><br>
+    If it is useful, just reply yes and I will set it up.<br><br>
+    — jane`;
   compose.appendChild(txt);
-
+  const attach = h('div');
+  attach.style.cssText = 'display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:10px 16px;border-radius:8px;background:#eef2f7;font-size:15px;color:#374151;font-weight:600';
+  attach.innerHTML = '<span style="width:34px;height:22px;border-radius:4px;background:#111827;display:inline-block"></span> loom-60s-brightsmile.mp4 · 0:58';
+  compose.appendChild(attach);
   const sendRow = h('div', 'ml-send');
   const btn = h('div', 'ml-btn', 'Send');
+  btn.style.fontSize = '17px';
   sendRow.appendChild(btn);
   compose.appendChild(sendRow);
   main.appendChild(compose);
-  el.appendChild(main);
+
+  const reply = h('div');
+  reply.style.cssText = 'margin-top:22px;max-width:780px;padding:16px 18px;border-radius:10px;background:#e8f5ec;border:1px solid #b7e0c4;font-size:16px;color:#14532d;font-weight:600;opacity:0';
+  reply.textContent = 'Re: booking — yes, set it up';
+  main.appendChild(reply);
+  grid.appendChild(main);
 
   const cursor = h('div', 'ml-cursor');
-  cursor.innerHTML = `<svg viewBox="0 0 24 30" width="20" height="26"><path d="M2 2l18 10-7 1.6L9.6 22z" fill="#111" stroke="#fff" stroke-width="1.6"/></svg>`;
+  cursor.innerHTML = '<svg viewBox="0 0 24 30" width="22" height="28"><path d="M2 2l18 10-7 1.6L9.6 22z" fill="#111" stroke="#fff" stroke-width="1.6"/></svg>';
   el.appendChild(cursor);
 
   return {
     update(t, shot) {
       const local = t - shot.t0;
       const phase = shot.phase || 'draft';
-      const bx = 300;
-      const by = 760;
+      const r = btn.getBoundingClientRect();
+      const bx = r.left + 26;
+      const by = r.top + 14;
 
       if (phase === 'hover') {
-        // the hand arrives, hovers, and leaves without pressing
-        const arrive = ease(inv(0.6, 2.6, local));
-        const leave = ease(inv(5.0, 7.4, local));
-        const x = lerp(1500, bx, arrive) + leave * 900;
-        const y = lerp(980, by, arrive) + leave * 420;
+        const arrive = ease(inv(0.5, 2.4, local));
+        const leave = ease(inv(4.6, 7.0, local));
+        const x = lerp(1480, bx, arrive) + leave * 820;
+        const y = lerp(940, by, arrive) + leave * 380;
         cursor.style.transform = `translate(${x}px, ${y}px)`;
-        cursor.style.opacity = (1 - leave * 0.85).toFixed(2);
-        btn.classList.toggle('hot', arrive > 0.9 && leave < 0.1);
+        cursor.style.opacity = (1 - leave * 0.9).toFixed(2);
+        btn.classList.toggle('hot', arrive > 0.92 && leave < 0.12);
       } else if (phase === 'sent') {
         cursor.style.opacity = '0';
         btn.textContent = 'Sent';
         btn.style.background = '#57606a';
-        if (local > 2.4) {
-          const reply = h('div', 'ml-body');
-          reply.style.marginTop = '20px';
-          reply.style.fontWeight = '700';
-          reply.innerHTML = 'Re: booking — <span style="color:#1a7f37">yes, set it up</span>';
-          if (!main.querySelector('.reply')) {
-            reply.className += ' reply';
-            main.appendChild(reply);
-          }
-        }
+        reply.style.opacity = local > 2.2 ? '1' : '0';
       } else {
         cursor.style.opacity = '0';
       }
@@ -225,34 +239,62 @@ const REVIEWS = [
   ['Sam W.', 'Studio owner · Austin', 3, 'It is fine but nobody trained us on it.'],
 ];
 
+function browserBar(url) {
+  const bar = h('div', 'ui-chrome');
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c) => {
+    const d = h('div', 'ui-dot');
+    d.style.background = c;
+    bar.appendChild(d);
+  });
+  const pill = h('div', 'ui-title', url);
+  pill.style.cssText = 'margin-left:14px;background:#0d1117;border-radius:999px;padding:5px 16px;color:#8b949e';
+  bar.appendChild(pill);
+  return bar;
+}
+
 function buildReviews(el) {
   el.className = 'rv';
+  const shell = h('div');
+  shell.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;background:#f4f6f9';
+  shell.appendChild(browserBar('reviews.example.com/b/bright-smile-dental'));
+  const page = h('div');
+  page.style.cssText = 'flex:1;overflow:hidden;padding:38px 140px;background:#fff';
+  shell.appendChild(page);
+  el.appendChild(shell);
+
   const head = h('div', 'rv-head');
   head.appendChild(h('div', 'rv-logo', 'reviews'));
   const score = h('div', 'rv-score');
   score.appendChild(h('div', 'rv-stars', '★★☆☆☆'));
-  score.appendChild(h('div', '', '2.1 · 148 reviews'));
+  const meta = h('div', '', '2.1 · 148 reviews');
+  meta.style.cssText = 'font-size:17px;color:#4b5563';
+  score.appendChild(meta);
   head.appendChild(score);
-  el.appendChild(head);
+  page.appendChild(head);
 
   const cards = [];
-  REVIEWS.forEach(([who, meta, stars, txt]) => {
+  const REVIEWS = [
+    ['Dana R.', 'Salon owner · Columbus OH', 1, 'I wasted my whole Sunday chasing invoices. Never again.'],
+    ['Priya S.', 'Clinic manager · Leeds', 2, 'Support never answers and my staff hates the calendar.'],
+    ['Marcus T.', 'Barber · Atlanta', 1, 'The booking app double booked three clients in one day.'],
+    ['Ellen K.', 'Dental office · Ohio', 2, 'Front desk spends forty minutes a day on the phone rescheduling.'],
+  ];
+  REVIEWS.forEach(([who, meta2, stars, text]) => {
     const c = h('div', 'rv-card');
     c.appendChild(h('div', 'who', who));
-    c.appendChild(h('div', 'meta', meta));
-    c.appendChild(h('div', 'stars', '★★★★★'.slice(0, stars) + '☆☆☆☆★'.slice(0, 5 - stars)));
-    c.appendChild(h('div', 'txt', txt));
-    el.appendChild(c);
+    c.appendChild(h('div', 'meta', meta2));
+    c.appendChild(h('div', 'stars', '★'.repeat(stars) + '☆'.repeat(5 - stars)));
+    c.appendChild(h('div', 'txt', text));
+    page.appendChild(c);
     cards.push(c);
   });
 
   return {
     update(t, shot) {
       const local = t - shot.t0;
-      // the camera in shots.js does the moving; one card gets marked
       const hitAt = shot.hit ?? 0;
       cards.forEach((c, i) => {
-        c.classList.toggle('hit', i === hitAt && local > 1.2);
+        c.classList.toggle('hit', i === hitAt && local > 1.0);
       });
     },
   };
@@ -263,7 +305,24 @@ function buildReviews(el) {
 function buildLoom(el) {
   el.className = 'lm';
   el.innerHTML = `
-    <div class="lm-screen" style="background:linear-gradient(150deg,#101a26,#0a1017 60%,#0d141d)"></div>
+    <div class="lm-screen" style="background:linear-gradient(150deg,#0e141c,#0a1017 60%,#0d141d)">
+      <div style="padding:26px 40px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:22px;font-weight:800;color:#e7eef8">Bright Smile Dental</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.18em;color:#93a6bd">BOOKING DEMO</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px">
+          ${[['TODAY', '12'], ['CALLS', '38'], ['NO-SHOWS', '4']].map(([k, v]) =>
+            `<div style="border:1px solid rgba(255,255,255,0.10);border-radius:12px;padding:16px">
+               <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;color:#93a6bd">${k}</div>
+               <div style="font-size:34px;font-weight:800;color:#eaf1fa;margin-top:6px">${v}</div></div>`).join('')}
+        </div>
+        <div style="margin-top:22px;border:1px solid rgba(255,255,255,0.10);border-radius:12px;overflow:hidden">
+          ${['09:00  M. Alvarez  check-up', '09:30  J. Reyes  filling', '10:00  A. Patel  cleaning']
+            .map((r) => `<div style="padding:11px 16px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:15px;color:#e2ecf7">${r}</div>`).join('')}
+        </div>
+      </div>
+    </div>
     <div class="lm-cam"><div class="head"></div><div class="shoulders"></div></div>
     <div class="lm-rec"><span class="dot"></span><span class="time">00:00</span></div>`;
 

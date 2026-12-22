@@ -310,7 +310,8 @@ function mountDesk(root) {
       <div class="code"></div>
     </div>
     <div class="desk-person"><div class="head"></div><div class="torso"></div></div>
-    <div class="desk-table"></div>`;
+    <div class="desk-table"></div>
+    <div class="desk-props"></div>`;
 
   const code = root.querySelector('.code');
   code.innerHTML = [
@@ -338,19 +339,115 @@ function mountDesk(root) {
   };
 }
 
+const DESK_LOOKS = {
+  night: {
+    room: 'radial-gradient(74% 60% at 50% 46%, rgba(120,160,220,0.42) 0%, rgba(6,8,13,0) 74%), linear-gradient(#04050a,#070a11 60%,#04050a)',
+    rain: true, screen: 'code', cans: 0, papers: 0, slump: 0, glow: 'rgba(110,168,255,0.26)',
+  },
+  late: {
+    room: 'radial-gradient(60% 46% at 50% 52%, rgba(90,120,180,0.26) 0%, rgba(3,4,7,0) 70%), linear-gradient(#020305,#05070c 60%,#020305)',
+    rain: true, screen: 'zero', cans: 3, papers: 0, slump: 14, glow: 'rgba(90,140,220,0.18)',
+  },
+  dawn: {
+    room: 'radial-gradient(70% 60% at 74% 30%, rgba(255,196,140,0.46) 0%, rgba(20,16,12,0) 70%), linear-gradient(#2a2018,#1c1611 60%,#120e0a)',
+    rain: false, screen: 'code', cans: 0, papers: 2, slump: 0, glow: 'rgba(255,190,130,0.22)',
+  },
+  messy: {
+    room: 'radial-gradient(66% 54% at 44% 48%, rgba(110,150,210,0.34) 0%, rgba(5,7,11,0) 72%), linear-gradient(#04060a,#0a0d14 60%,#04060a)',
+    rain: true, screen: 'zero', cans: 1, papers: 5, slump: 6, glow: 'rgba(110,168,255,0.22)',
+  },
+  dark: {
+    room: 'radial-gradient(48% 40% at 50% 50%, rgba(60,80,120,0.18) 0%, rgba(2,3,4,0) 68%), linear-gradient(#020304,#04050a 65%,#020304)',
+    rain: false, screen: 'off', cans: 2, papers: 1, slump: 10, glow: 'rgba(60,90,140,0.10)',
+  },
+  work: {
+    room: 'radial-gradient(80% 64% at 50% 44%, rgba(140,180,240,0.50) 0%, rgba(8,10,16,0) 72%), linear-gradient(#060810,#0b111c 58%,#05070c)',
+    rain: false, screen: 'code', cans: 0, papers: 0, slump: 0, glow: 'rgba(140,190,255,0.34)',
+  },
+};
+
+const DESK_VARIANTS = Object.keys(DESK_LOOKS);
+
 function buildDesk(el) {
   el.className = 'desk';
   const { monitor, person } = mountDesk(el);
+  const room = el.querySelector('.desk-room');
+  const win = el.querySelector('.desk-window');
+  const props = el.querySelector('.desk-props');
+  const code = el.querySelector('.code');
+  let current = null;
+
+  function apply(variant) {
+    const look = DESK_LOOKS[variant] || DESK_LOOKS.night;
+    if (current === variant) return;
+    current = variant;
+
+    room.style.background = look.room;
+    monitor.style.boxShadow = `0 0 150px 46px ${look.glow}, 0 40px 80px rgba(0,0,0,0.7)`;
+
+    if (look.rain) {
+      win.style.background = 'linear-gradient(190deg, #0a1220 0%, #101c2e 42%, #0a1120 100%)';
+      win.style.filter = 'blur(2px)';
+      win.style.opacity = '0.85';
+    } else {
+      win.style.background = 'linear-gradient(190deg, #ffd9a8 0%, #f0a86a 46%, #c97a4a 100%)';
+      win.style.filter = 'blur(14px)';
+      win.style.opacity = '0.5';
+    }
+
+    if (look.screen === 'off') {
+      code.innerHTML = '';
+      code.style.opacity = '0';
+      monitor.style.background = 'linear-gradient(160deg, #0a0d13, #06080c)';
+    } else if (look.screen === 'zero') {
+      code.style.opacity = '1';
+      monitor.style.background = 'linear-gradient(160deg, #16202e, #0b1018)';
+      code.innerHTML = [
+        '<div style="font-family:Inter;font-size:13px;letter-spacing:.18em;color:#5b6472">STRIPE · LAST 90 DAYS</div>',
+        '<div style="font-family:Inter;font-weight:800;font-size:64px;color:#fff;margin-top:10px">$0.00</div>',
+        '<div style="height:3px;background:#ff4d5e;margin-top:26px;border-radius:2px"></div>',
+      ].join('');
+      code.style.fontSize = '13px';
+    } else {
+      code.style.opacity = '1';
+      monitor.style.background = 'linear-gradient(160deg, #16202e, #0b1018)';
+    }
+
+    props.innerHTML = '';
+    for (let i = 0; i < look.cans; i++) {
+      const can = h('div');
+      can.style.cssText = `position:absolute;left:${18 + i * 7}%;bottom:${16 + (i % 2) * 1.4}%;
+        width:26px;height:52px;border-radius:3px;background:linear-gradient(90deg,#2c3440,#4a5666 40%,#232a34);
+        box-shadow:0 8px 16px rgba(0,0,0,0.5)`;
+      props.appendChild(can);
+    }
+    for (let i = 0; i < look.papers; i++) {
+      const sheet = h('div');
+      sheet.style.cssText = `position:absolute;left:${40 + hash(i * 3.3) * 34}%;bottom:${17 + hash(i * 5.1) * 3}%;
+        width:${90 + hash(i) * 60}px;height:${60 + hash(i * 2) * 40}px;border-radius:2px;
+        background:linear-gradient(150deg,#e8e2d6,#c9c1b2);opacity:.85;
+        transform:rotate(${(hash(i * 7.7) - 0.5) * 26}deg);box-shadow:0 6px 14px rgba(0,0,0,0.45)`;
+      props.appendChild(sheet);
+    }
+    person.style.transform = `translateX(-50%) translateY(${look.slump}px)`;
+  }
 
   return {
     update(t, shot) {
       const local = t - shot.t0;
-      const p = clamp(local / (shot.t1 - shot.t0 + 0.001));
+      apply(shot.variant || 'night');
+      const look = DESK_LOOKS[shot.variant || 'night'];
       monitor.style.filter = `brightness(${(1 + Math.sin(local * 1.6) * 0.03).toFixed(3)})`;
-      person.style.transform = `translateX(-50%) translateY(${Math.sin(local * 0.9) * 2}px)`;
+      if (look.slump) {
+        person.style.transform = `translateX(-50%) translateY(${look.slump + Math.sin(local * 0.9) * 2}px)`;
+      } else {
+        person.style.transform = `translateX(-50%) translateY(${Math.sin(local * 0.9) * 2}px)`;
+      }
     },
   };
 }
+
+export { DESK_VARIANTS };
 
 /* ----------------------------------------------------------- HANDOFF --- */
 

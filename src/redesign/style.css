@@ -303,7 +303,7 @@ html, body {
 .at-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
 .at-card { border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; padding: 20px; background: rgba(255,255,255,0.02); }
 .at-card .k { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.18em; color: #7f8ea6; }
-.at-card .v { font-size: 34px; font-weight: 800; margin-top: 10px; }
+.at-card .v { font-size: 40px; font-weight: 800; margin-top: 10px; color: #f4f8ff; }
 .at-find { margin-top: 16px; font-size: 19px; color: #9fb0c9; display: flex; gap: 10px; }
 .at-find i { color: #4dd4a0; font-style: normal; }
 .at-find.warn i { color: #ffb454; }

@@ -29,6 +29,7 @@ if (scale !== 1) {
 
 const mounted = new Map();
 let currentKey = null;
+let fade = null;
 
 const lerp2 = (a, b, t) => a + (b - a) * t;
 const clamp2 = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -50,7 +51,7 @@ function applyCamera(el, shot, t) {
   el.style.transform = `translate(${(960 - x * z).toFixed(2)}px, ${(540 - y * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
 }
 
-function ensure(sceneName, shot) {
+function ensure(sceneName, shot, t) {
   const key = sceneName === 'handoff' ? `handoff:${shot.phase}` : sceneName;
   if (!mounted.has(key)) {
     const el = document.createElement('section');
@@ -59,8 +60,21 @@ function ensure(sceneName, shot) {
     mounted.set(key, { el, api: (SCENES[sceneName] || SCENES.title)(el) });
   }
   if (currentKey !== key) {
-    mounted.forEach(({ el }) => el.classList.add('hide'));
-    mounted.get(key).el.classList.remove('hide');
+    const prev = currentKey ? mounted.get(currentKey) : null;
+    mounted.forEach(({ el }) => {
+      el.classList.add('hide');
+      el.style.opacity = '1';
+    });
+    const cur = mounted.get(key);
+    cur.el.classList.remove('hide');
+    cur.el.style.opacity = '1';
+    // a dissolve only where the story jumps; everything else is a hard cut
+    if (prev && shot.dissolve) {
+      prev.el.classList.remove('hide');
+      fade = { el: prev.el, start: t, dur: shot.dissolve };
+    } else {
+      fade = null;
+    }
     currentKey = key;
   }
   return mounted.get(key);
@@ -128,9 +142,22 @@ function updateCaption(t) {
 
 export function setTime(t) {
   const shot = shotAt(t);
-  const entry = ensure(shot.set || shot.scene, shot);
+  const entry = ensure(shot.set || shot.scene, shot, t);
   entry.api.update(t, shot);
   applyCamera(entry.el, shot, t);
+
+  if (fade) {
+    const p = (t - fade.start) / fade.dur;
+    if (p >= 1) {
+      fade.el.classList.add('hide');
+      fade.el.style.opacity = '1';
+      fade = null;
+    } else {
+      entry.el.style.opacity = p.toFixed(3);
+      fade.el.style.opacity = (1 - p).toFixed(3);
+    }
+  }
+
   updateCaption(t);
 }
 
