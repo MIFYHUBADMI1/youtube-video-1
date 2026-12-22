@@ -54,12 +54,13 @@ function ensure(sceneName, shot) {
   const key = sceneName === 'handoff' ? `handoff:${shot.phase}` : sceneName;
   if (!mounted.has(key)) {
     const el = document.createElement('section');
+    el.classList.add('hide');
     scenesRoot.appendChild(el);
     mounted.set(key, { el, api: (SCENES[sceneName] || SCENES.title)(el) });
   }
   if (currentKey !== key) {
-    mounted.forEach(({ el }) => el.classList.remove('on'));
-    mounted.get(key).el.classList.add('on');
+    mounted.forEach(({ el }) => el.classList.add('hide'));
+    mounted.get(key).el.classList.remove('hide');
     currentKey = key;
   }
   return mounted.get(key);

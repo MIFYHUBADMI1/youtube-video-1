@@ -6,6 +6,8 @@
  * random values. Two renders of the same timestamp are identical.
  */
 
+import { SETS } from './sets.js';
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const inv = (a, b, v) => clamp((v - a) / (b - a));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -583,4 +585,5 @@ export const SCENES = {
   handoff: buildHandoff,
   title: buildTitle,
   casino: buildCasino,
+  ...SETS,
 };
