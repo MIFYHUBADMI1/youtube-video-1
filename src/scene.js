@@ -3,6 +3,8 @@ import {
   easeOutBack, easeOutCubic, easeOutQuint, easeInOutSine,
 } from './lib/engine.js';
 import { CUES, DURATION, activeCues, chapterAt } from './cues.js';
+import { Ambient } from './ambient.js';
+import { cutawayAt, drawCutaway, drawDistantPosts } from './world.js';
 
 const C = {
   bgTop: '#04050a',
@@ -38,6 +40,7 @@ export class Scene {
     this.grain = this.makeGrain();
     this.ghosts = this.makeGhosts();
     this.dust = this.makeDust();
+    this.ambient = new Ambient();
     this.sprites = {};
     this.resize();
   }
@@ -54,7 +57,7 @@ export class Scene {
     this.w = w;
     this.h = h;
     this.cam.cx = w / 2;
-    this.cam.cy = h / 2;
+    this.cam.cy = h * 0.635;
     this.cam.fov = h * 0.92;
     this.sprites = {};
   }
@@ -225,6 +228,8 @@ export class Scene {
     const cam = this.cam;
     cam.x = Math.sin(t * 0.11) * 46 + this.drag.x;
     cam.y = Math.sin(t * 0.071) * 20 + this.drag.y;
+    cam.yaw = Math.sin(t * 0.037) * 0.055 + this.drag.x * 0.00035;
+    cam.pitch = 0.012 + Math.sin(t * 0.023) * 0.006;
 
     const pulses = this.pulse(t);
     this.glowLevel.target = 0.28 + pulses * 0.7;
@@ -237,20 +242,29 @@ export class Scene {
 
     this.drawBackground(t, ch);
     this.drawGrid(t, ch);
+    this.ambient.drawChatter(this, t, ch);
+    this.drawWorldLayer(t, ch);
     this.drawDust(t, ch);
     this.drawGhosts(t, ch);
 
     const cues = activeCues(t);
     const placed = this.placeCues(cues, card);
+    const cutting = cutawayAt(t);
 
-    this.drawPropPanel(t, ch, cues);
-    this.drawConnectors(t, placed, card);
-    this.drawPopups(t, placed, card);
-    this.drawChips(t, cues, card);
-    this.drawCard(t, ch, cues, card);
-    this.drawLoomScript(t, card);
-    this.drawCursor(t, card, cues);
+    if (cutting) {
+      drawCutaway(this, t, ch);
+    } else {
+      this.drawPropPanel(t, ch, cues);
+      this.drawConnectors(t, placed, card);
+      this.drawPopups(t, placed, card);
+      this.drawChips(t, cues, card);
+      this.drawCard(t, ch, cues, card);
+      this.drawLoomScript(t, card);
+      this.drawCursor(t, card, cues);
+    }
     this.drawCaption(t, ch, card);
+    this.ambient.drawFlybys(this, t, ch);
+    this.ambient.drawWidgets(this, t, ch);
     this.drawHud(t, ch);
     this.drawPostFx(t, ch);
   }
@@ -263,6 +277,10 @@ export class Scene {
       if (age > 0 && age < 0.55) p = Math.max(p, 1 - age / 0.55);
     }
     return p;
+  }
+
+  drawWorldLayer(t, ch) {
+    drawDistantPosts(this, t, ch);
   }
 
   cardRect() {
@@ -288,13 +306,7 @@ export class Scene {
   }
 
   projectAt(x, y, d) {
-    const s = this.cam.fov / Math.max(60, d);
-    return {
-      x: this.cam.cx + (x - this.cam.x) * s,
-      y: this.cam.cy + (y - this.cam.y) * s,
-      s,
-      d,
-    };
+    return this.cam.project(x, y, d);
   }
 
   drawBackground(t, ch) {
@@ -321,64 +333,98 @@ export class Scene {
 
   /* ----------------------------------------------------------------- grid */
 
+  /**
+   * The floor is a real plane in 3D, so yaw bends the perspective instead of
+   * sliding a flat image around.
+   */
+  /** Distant towers: they parallax with yaw, which sells the world's scale. */
+  drawSkyline(t, ch, horizon) {
+    const { ctx, w } = this;
+    const cam = this.cam;
+
+    for (let layer = 0; layer < 2; layer++) {
+      const zBase = layer === 0 ? 13000 : 8200;
+      const count = layer === 0 ? 34 : 26;
+      const alpha = layer === 0 ? 0.55 : 0.85;
+      ctx.fillStyle = `rgba(3,4,8,${alpha})`;
+
+      for (let i = 0; i < count; i++) {
+        const bx = (i - count / 2) * (layer === 0 ? 980 : 760) + Math.sin(i * 2.7) * 260;
+        const z = zBase + (i % 4) * 900;
+        const base = cam.project(bx, 300, z);
+        const hgt = 520 + hash(i * 3.71 + layer * 17) * 1500;
+        const top = cam.project(bx, 300 - hgt, z);
+        const bw = (300 + hash(i * 5.13) * 340) * base.s;
+        const bh = base.y - top.y;
+        if (bh <= 1) continue;
+        ctx.fillRect(base.x - bw / 2, top.y, bw, bh);
+
+        if (layer === 1) {
+          ctx.fillStyle = this.alpha(ch.accent, 0.10);
+          ctx.fillRect(base.x - bw / 2, top.y, bw, Math.max(1, 1.5));
+          ctx.fillStyle = `rgba(3,4,8,${alpha})`;
+        }
+      }
+    }
+
+    // ground haze so the towers sit in atmosphere
+    const g = ctx.createLinearGradient(0, horizon - 1, 0, horizon + 40);
+    g.addColorStop(0, this.alpha(ch.accent, 0.22));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, horizon - 1, w, 42);
+  }
+
   drawGrid(t, ch) {
     const { ctx, w, h } = this;
-    const horizon = h * 0.635;
-    const vpx = w / 2 - this.cam.x * 0.5;
+    const cam = this.cam;
     const accent = ch.accent;
+    const GROUND = 300;
+    const horizon = cam.cy;
 
-    // horizon haze
-    const hz = ctx.createLinearGradient(0, horizon - h * 0.16, 0, horizon + h * 0.05);
+    const hz = ctx.createLinearGradient(0, horizon - h * 0.22, 0, horizon + h * 0.02);
     hz.addColorStop(0, 'rgba(0,0,0,0)');
-    hz.addColorStop(0.7, this.alpha(accent, 0.10));
-    hz.addColorStop(1, 'rgba(0,0,0,0)');
+    hz.addColorStop(0.72, this.alpha(accent, 0.30));
+    hz.addColorStop(1, this.alpha(accent, 0.10));
     ctx.fillStyle = hz;
-    ctx.fillRect(0, horizon - h * 0.16, w, h * 0.21);
+    ctx.fillRect(0, horizon - h * 0.22, w, h * 0.26);
+
+    this.drawSkyline(t, ch, horizon);
 
     ctx.save();
     ctx.lineWidth = 1;
 
-    // receding horizontal lines, scrolling toward camera
-    const scroll = (t * 0.55) % 1;
-    for (let i = 0; i < 26; i++) {
+    const scroll = (t * 0.8) % 1;
+    const RUNGS = 30;
+    for (let i = 0; i < RUNGS; i++) {
       const k = i + scroll;
-      const d = Math.pow(k, 1.85) * 26 + 40;
-      const y = horizon + (h - horizon) * (1 - 40 / (d + 40)) * 1.02;
-      if (y > h + 4 || y < horizon) continue;
-      const fade = clamp(1 - k / 26);
-      ctx.strokeStyle = this.alpha(accent, 0.05 + fade * 0.16);
+      const z = 150 * Math.pow(1.27, k);
+      if (z > 14000) break;
+      const a = cam.project(-12000, GROUND, z);
+      const b = cam.project(12000, GROUND, z);
+      const fade = clamp(1 - k / RUNGS);
+      ctx.strokeStyle = this.alpha(accent, 0.025 + fade * 0.15);
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
 
-    // converging verticals
+    const SPACING = 360;
+    const off = ((cam.x / SPACING) % 1) * SPACING;
     for (let i = -16; i <= 16; i++) {
-      const spread = i * w * 0.13;
+      const x = i * SPACING - off;
+      const a = cam.project(x, GROUND, 150);
+      const b = cam.project(x, GROUND, 14000);
       const fade = clamp(1 - Math.abs(i) / 17);
-      ctx.strokeStyle = this.alpha(accent, 0.04 + fade * 0.13);
+      ctx.strokeStyle = this.alpha(accent, 0.02 + fade * 0.11);
       ctx.beginPath();
-      ctx.moveTo(vpx + spread * 0.045, horizon);
-      ctx.lineTo(vpx + spread * 1.9, h * 1.12);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
-
-    // bright horizon line
-    const lg = ctx.createLinearGradient(0, 0, w, 0);
-    lg.addColorStop(0, 'rgba(0,0,0,0)');
-    lg.addColorStop(0.5, this.alpha(accent, 0.42));
-    lg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.strokeStyle = lg;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, horizon);
-    ctx.lineTo(w, horizon);
-    ctx.stroke();
     ctx.restore();
   }
-
-  /* ----------------------------------------------------------------- dust */
 
   drawDust(t, ch) {
     const { ctx } = this;

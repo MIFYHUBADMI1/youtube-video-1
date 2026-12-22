@@ -21,7 +21,9 @@ clock; `?render=1` exposes `window.__renderFrame(t)` for deterministic capture.
 | Path | Role |
 | --- | --- |
 | `src/cues.js` | Authored beat timeline, keyed to transcript timestamps. The single source of truth for what happens when. |
-| `src/scene.js` | The renderer: grid, camera, hero card, popups, connectors, captions, prop panels, post-FX. |
+| `src/scene.js` | The renderer: 3D floor, skyline, camera, hero card, popups, connectors, captions, prop panels, post-FX. |
+| `src/world.js` | Full-frame cutaways: six side-worlds that take over the frame and tell their own story. |
+| `src/ambient.js` | Ambient life: drifting app-cards, fly-by cards, corner widgets. |
 | `src/lib/engine.js` | Projection, easing, spring physics, text layout, noise. |
 | `src/main.js` | Audio clock, controls, render mode. |
 | `tools/render.mjs` | Frame-by-frame MP4 renderer (frames piped into ffmpeg stdin). |
@@ -47,5 +49,8 @@ clock; `?render=1` exposes `window.__renderFrame(t)` for deterministic capture.
 - **Popup stack slots must be stable.** Derive a cue's slot from its own start
   time (`slotFor`), never from its index among currently active cues, or the
   remaining popups jump when a neighbour expires.
+- **Cutaway timings are transcript-anchored.** They were located by searching
+  the word-timed transcript for the actual phrase, not guessed from the script
+  order, because the voiceover digresses a lot.
 - **Anchor fractions in `ANCHORS` are tied to `drawCard`'s internal offsets.**
   Change the card layout and the connector lines will point at empty space.

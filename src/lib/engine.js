@@ -46,16 +46,36 @@ export class Camera {
     this.x = 0;
     this.y = 0;
     this.z = 0;
-    this.roll = 0;
+    this.yaw = 0;
+    this.pitch = 0;
     this.fov = 980;
     this.cx = 0;
     this.cy = 0;
   }
-  /** Perspective-project a world point. z is depth (larger = farther). */
+
+  /**
+   * Perspective-project a world point. z is depth (larger = farther).
+   * Yaw rotates the world about the vertical axis before projection, which is
+   * what gives objects at different depths different sideways drift.
+   */
   project(x, y, z) {
-    const d = Math.max(60, z - this.z);
+    const dx = x - this.x;
+    const dy = y - this.y;
+    const dz = z - this.z;
+
+    const cy = Math.cos(this.yaw);
+    const sy = Math.sin(this.yaw);
+    const rx = dx * cy - dz * sy;
+    const rz = dx * sy + dz * cy;
+
+    const cp = Math.cos(this.pitch);
+    const sp = Math.sin(this.pitch);
+    const ry = dy * cp - rz * sp;
+    const rf = dy * sp + rz * cp;
+
+    const d = Math.max(60, rf);
     const s = this.fov / d;
-    return { x: this.cx + (x - this.x) * s, y: this.cy + (y - this.y) * s, s, d };
+    return { x: this.cx + rx * s, y: this.cy + ry * s, s, d };
   }
 }
 
