@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Looks Clean, Bro — Open World</title>
+<link rel="stylesheet" href="./public/fonts/fonts.css" />
+<link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <canvas id="stage" width="1920" height="1080"></canvas>
+
+  <div id="chrome">
+    <button id="play" class="btn" aria-label="Play / pause">▶</button>
+    <div id="scrub-wrap">
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1" />
+      <div id="chapters"></div>
+    </div>
+    <span id="clock">0:00 / 0:00</span>
+    <button id="mute" class="btn" aria-label="Mute">🔊</button>
+    <button id="export" class="btn wide">Export video</button>
+  </div>
+
+  <div id="hint">space = play/pause &nbsp;·&nbsp; ← → = seek &nbsp;·&nbsp; click the ♥ &nbsp;·&nbsp; drag to look around</div>
+
+  <audio id="voice" preload="auto" src="./full%20video%20audio.mp3"></audio>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

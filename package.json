@@ -1,0 +1,22 @@
+{
+  "name": "youtube-video-1",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MIFYHUBADMI1/youtube-video-1.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/MIFYHUBADMI1/youtube-video-1/issues"
+  },
+  "homepage": "https://github.com/MIFYHUBADMI1/youtube-video-1#readme",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
