@@ -128,7 +128,7 @@ function updateCaption(t) {
 
 export function setTime(t) {
   const shot = shotAt(t);
-  const entry = ensure(shot.scene, shot);
+  const entry = ensure(shot.set || shot.scene, shot);
   entry.api.update(t, shot);
   applyCamera(entry.el, shot, t);
   updateCaption(t);

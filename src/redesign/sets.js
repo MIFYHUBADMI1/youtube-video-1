@@ -39,6 +39,41 @@ const CODE = [
   [['', '}']],
 ];
 
+const ED_FILES = [
+  { name: 'bookings.ts', path: 'src › api › bookings.ts', code: CODE },
+  {
+    name: 'onboarding.tsx',
+    path: 'src › app › onboarding.tsx',
+    code: [
+      [['kw', 'export default function '], ['fn', 'Onboarding'], ['', '() {']],
+      [],
+      [['cm', '  // six steps. nobody has finished step two.']],
+      [['', '  '], ['kw', 'const'], ['', ' [step, setStep] = '], ['fn', 'useState'], ['', '('], ['st', '0'], ['', ')']],
+      [['', '  '], ['kw', 'return'], ['', ' (']],
+      [['', '    <'], ['ty', 'Card'], ['', '>']],
+      [['', '      <'], ['ty', 'Progress'], ['', ' value={step / '], ['st', '6'], ['', '} />']],
+      [['', '      <'], ['ty', 'Button'], ['', ' onClick={() => setStep(step + '], ['st', '1'], ['', ')}>']],
+      [['', '        Continue']],
+      [['', '      </'], ['ty', 'Button'], ['', '>']],
+      [['', '    </'], ['ty', 'Card'], ['', '>']],
+      [['', '  )']],
+      [['', '}']],
+    ],
+  },
+  {
+    name: 'pricing.tsx',
+    path: 'src › app › pricing.tsx',
+    code: [
+      [['kw', 'const'], ['', ' plans = [']],
+      [['', '  { name: '], ['st', "'Starter'"], ['', ', price: '], ['st', '29'], ['', ', seats: '], ['st', '1'], ['', ' },'],],
+      [['', '  { name: '], ['st', "'Growth'"], ['', ', price: '], ['st', '99'], ['', ', seats: '], ['st', '5'], ['', ' },'],],
+      [['', ']']],
+      [],
+      [['cm', '// TODO: nobody has ever clicked Growth']],
+    ],
+  },
+];
+
 function buildEditor(el) {
   el.className = 'ui';
   const chrome = h('div', 'ui-chrome');
@@ -47,7 +82,8 @@ function buildEditor(el) {
     d.style.background = c;
     chrome.appendChild(d);
   });
-  chrome.appendChild(h('div', 'ui-title', 'booking-service — src › api › bookings.ts'));
+  const title = h('div', 'ui-title', 'booking-service — src › api › bookings.ts');
+  chrome.appendChild(title);
   el.appendChild(chrome);
 
   const body = h('div', 'ed');
@@ -77,9 +113,11 @@ function buildEditor(el) {
   return {
     update(t, shot) {
       const local = t - shot.t0;
-      const visible = Math.floor(inv(0, 2.4, local) * CODE.length);
+      const file = ED_FILES[(shot.file || 0) % ED_FILES.length];
+      title.textContent = `booking-service — ${file.path}`;
+      const visible = Math.floor(inv(0, 1.6, local) * file.code.length);
       code.innerHTML = '';
-      CODE.slice(0, visible).forEach((line, i) => {
+      file.code.slice(0, visible).forEach((line, i) => {
         const row = h('div');
         row.appendChild(h('span', 'ln', String(i + 1)));
         line.forEach(([cls, text]) => {

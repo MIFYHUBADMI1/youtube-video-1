@@ -98,6 +98,7 @@ function buildFeed(el) {
   const scroll = h('div', 'feed-scroll');
   col.appendChild(scroll);
 
+  const rows = [];
   let keyEl = null;
   let keyLike = null;
   let keyReply = null;
@@ -172,6 +173,7 @@ function buildFeed(el) {
 
     post.appendChild(main);
     scroll.appendChild(post);
+    rows.push(post);
   });
 
   inner.appendChild(col);
@@ -201,19 +203,15 @@ function buildFeed(el) {
   side.appendChild(c3);
   inner.appendChild(side);
 
-  let keyOffset = null;
-
   return {
     update(t, shot) {
       const local = t - shot.t0;
       const p = clamp(local / (shot.t1 - shot.t0 + 0.001));
 
-      if (keyOffset === null && keyEl) keyOffset = keyEl.offsetTop;
-
-      // one continuous camera move across both shots: the post drifts up
-      // into frame and then barely creeps, so the cut is invisible
-      const drift = t < 15.2 ? t * 7 : 106.4 + (t - 15.2) * 1.4;
-      scroll.style.transform = `translateY(${250 - (keyOffset || 0) - drift}px)`;
+      // each return to the feed lands on a different post
+      const a = Math.min(rows.length - 1, Math.max(0, shot.anchor ?? 2));
+      const top = rows[a].offsetTop;
+      scroll.style.transform = `translateY(${230 - top - local * 7}px)`;
 
       if (shot.mode === 'engage') {
         const likes = Math.round(lerp(0, 14, inv(1.0, 6.0, local)));
