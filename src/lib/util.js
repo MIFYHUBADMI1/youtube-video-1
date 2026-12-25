@@ -37,3 +37,15 @@ export const timecode = (s) => {
   const r = Math.floor(s % 60);
   return `${m}:${String(r).padStart(2, '0')}`;
 };
+
+/** Scale the 1920x1080 stage to the window and centre it with explicit px. */
+export function fitStage(stage, reserve = 0) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight - reserve;
+  const s = Math.min(vw / 1920, vh / 1080);
+  stage.style.position = 'absolute';
+  stage.style.transformOrigin = '0 0';
+  stage.style.transform = `scale(${s})`;
+  stage.style.left = `${Math.round((vw - 1920 * s) / 2)}px`;
+  stage.style.top = `${Math.round((vh - 1080 * s) / 2)}px`;
+}

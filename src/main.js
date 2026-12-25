@@ -1,6 +1,6 @@
 import { SHOTS, CHAPTERS } from './shots.js';
 import { captions } from './lib/captions.js';
-import { clamp, timecode } from './lib/util.js';
+import { clamp, timecode, fitStage } from './lib/util.js';
 import { build as buildImage } from './kinds/image.js';
 import { build as buildType } from './kinds/type.js';
 import { build as buildBoard } from './kinds/board.js';
@@ -166,8 +166,7 @@ function setTime(t) {
 
 function fitPreview() {
   if (RENDER) return;
-  const s = Math.min(window.innerWidth / 1920, (window.innerHeight - 72) / 1080);
-  stage.style.transform = `scale(${s})`;
+  fitStage(stage, 72);
 }
 
 async function boot() {

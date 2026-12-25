@@ -4,7 +4,7 @@
  */
 
 import { captions } from './lib/captions.js';
-import { el, clamp } from './lib/util.js';
+import { el, clamp, fitStage } from './lib/util.js';
 import { build as buildImage } from './kinds/image.js';
 import { build as buildType } from './kinds/type.js';
 
@@ -126,12 +126,23 @@ async function boot() {
     frame();
   });
 
-  const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-  document.getElementById('stage').style.transform = `scale(${s})`;
-  window.addEventListener('resize', () => {
-    const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-    document.getElementById('stage').style.transform = `scale(${k})`;
-  });
+  const stage = document.getElementById('stage');
+  fitStage(stage);
+  window.addEventListener('resize', () => fitStage(stage));
+
+  if (new URLSearchParams(location.search).has('render')) {
+    document.getElementById('pick').style.display = 'none';
+  }
+
+  window.__setLook = (i) => {
+    variant = i;
+    mount();
+    frame();
+  };
+  window.__setT = (tt) => {
+    t = tt;
+    frame();
+  };
 
   mount();
   frame();
