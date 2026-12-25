@@ -6,7 +6,7 @@ import { el, rich, clamp, easeOutExpo, inv } from '../lib/util.js';
  * spoken word.
  */
 export function build(shot) {
-  const root = el('div', 'shot shot-type');
+  const root = el('div', `shot shot-type${shot.paper ? ' paper' : ''}`);
 
   const bg = el('div', `bg ${shot.bg || 'glow'}`);
   root.appendChild(bg);
@@ -40,7 +40,8 @@ export function build(shot) {
     update(t) {
       for (const line of lines) {
         const p = easeOutExpo(inv(line.at ?? shot.t0, (line.at ?? shot.t0) + 0.55, t));
-        line.inner.style.transform = `translateY(${((1 - p) * 108).toFixed(2)}%)`;
+        const pop = line.pop ? 1 + 0.14 * (1 - easeOutExpo(inv(line.at, line.at + 0.45, t))) : 1;
+        line.inner.style.transform = `translateY(${((1 - p) * 108).toFixed(2)}%) scale(${pop.toFixed(3)})`;
         line.inner.style.opacity = p > 0.02 ? '1' : '0';
         line.wrap.style.opacity = p > 0.02 ? '1' : '0';
       }

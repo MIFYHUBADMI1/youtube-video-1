@@ -170,6 +170,7 @@ html, body {
   will-change: transform;
 }
 
+.shot-type .line.mid > span { font-size: 104px; letter-spacing: -0.03em; }
 .shot-type .line.small > span { font-size: 78px; letter-spacing: -0.025em; }
 .shot-type .line.huge > span { font-size: 210px; letter-spacing: -0.05em; }
 .shot-type .line.mono > span { font-family: var(--mono); font-size: 54px; letter-spacing: -0.01em; font-weight: 500; }
@@ -188,6 +189,19 @@ html, body {
 .accent.lime { color: var(--lime); }
 .accent.violet { color: var(--violet); }
 .accent.amber { color: var(--amber); }
+
+/* inverted card: white plane, dark type, same accents */
+.shot-type.paper { background: #f2f5ff; }
+.shot-type.paper .line > span { color: #0a0f1c; }
+.shot-type.paper .kicker { color: rgba(10, 15, 28, 0.45); }
+.shot-type.paper .sub { color: rgba(10, 15, 28, 0.6); }
+.shot-type.paper .bg { opacity: 0.4; }
+.shot-type.paper .bg.glow { background: radial-gradient(46% 52% at 50% 46%, rgba(91, 140, 255, 0.16), transparent 72%); }
+.shot-type.paper .bg.grid {
+  background-image:
+    linear-gradient(to right, rgba(10, 15, 28, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 15, 28, 0.07) 1px, transparent 1px);
+}
 
 /* ---------------------------------------------------------- board ---- */
 
@@ -298,6 +312,19 @@ html, body {
 .shot-board .funnel-row { display: flex; align-items: baseline; gap: 24px; }
 .shot-board .funnel-row b { font-size: 92px; font-weight: 800; letter-spacing: -0.04em; color: var(--paper); font-variant-numeric: tabular-nums; }
 .shot-board .funnel-row span { font-size: 30px; color: var(--dim); }
+
+.shot-board .chips { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.shot-board .chip {
+  padding: 26px 52px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+}
+.shot-board .chip.hot { border-color: var(--blue); box-shadow: 0 0 60px rgba(91, 140, 255, 0.35); }
 
 .shot-board .ledger { font-family: var(--mono); font-size: 30px; color: var(--dim); display: grid; gap: 16px; }
 .shot-board .ledger-row { display: flex; justify-content: space-between; gap: 40px; border-bottom: 1px dashed rgba(255, 255, 255, 0.12); padding-bottom: 14px; }

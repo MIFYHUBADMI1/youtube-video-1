@@ -33,11 +33,12 @@ export function build(shot) {
     const to = shot.value ?? 0;
     const dec = shot.decimals ?? 0;
     parts.push((t) => {
-      const p = easeOut(clamp(inv(shot.t0 + 0.15, shot.t0 + d * 0.72, t)));
+      const land = shot.land ?? shot.t0 + d * 0.72;
+      const p = easeOut(clamp(inv(shot.t0 + 0.15, land, t)));
       const v = lerp(from, to, p);
       num.textContent = `${shot.prefix || ''}${nf(v, dec)}${shot.suffix || ''}`;
       num.style.transform = `scale(${(0.94 + 0.06 * easeOutExpo(clamp(inv(shot.t0, shot.t0 + 0.5, t)))).toFixed(3)})`;
-      if (cap) reveal(cap, clamp(inv(shot.t0 + 0.5, shot.t0 + 1.0, t)));
+      if (cap) reveal(cap, clamp(inv(shot.capAt ?? shot.t0 + 0.5, (shot.capAt ?? shot.t0 + 0.5) + 0.5, t)));
     });
   }
 
@@ -103,6 +104,24 @@ export function build(shot) {
         const p = easeOut(clamp(inv(at, at + 0.55, t)));
         r.b.textContent = nf(Math.round(lerp(0, r.item.value, p)));
         reveal(r.b.parentElement, p);
+      }
+    });
+  }
+
+  if (graph === 'chips') {
+    const wrap = el('div', 'chips');
+    const chips = (shot.items || []).map((item, i) => {
+      const chip = el('div', `chip${item.hot ? ' hot' : ''}`, item.text);
+      wrap.appendChild(chip);
+      return { chip, i };
+    });
+    frame.appendChild(wrap);
+    parts.push((t) => {
+      for (const c of chips) {
+        const at = shot.t0 + 0.1 + c.i * (shot.stagger ?? 0.7);
+        const p = easeOutExpo(clamp(inv(at, at + 0.4, t)));
+        c.chip.style.opacity = p.toFixed(3);
+        c.chip.style.transform = `translateY(${((1 - p) * 26).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`;
       }
     });
   }
