@@ -574,12 +574,9 @@ export const SHOTS = [
     id: 'p4-zero',
     t0: 222.04,
     t1: 225.58,
-    kind: 'type',
-    bg: 'glow',
-    lines: [
-      { text: 'STILL *ZERO SALES*', at: 222.4, cls: 'mid' },
-      { text: 'and *increasing expenses*', at: 223.78, cls: 'small' },
-    ],
+    kind: 'image',
+    src: 'p04-flatline',
+    move: 'fit',
   },
   {
     id: 'p4-week3',
@@ -1177,9 +1174,9 @@ export const SHOTS = [
     id: 'p7-again',
     t0: 545.6,
     t1: 550.4,
-    kind: 'type',
-    bg: 'glow',
-    lines: [{ text: 'back to *THE SAME STEP*', at: 549.0, cls: 'mid' }],
+    kind: 'image',
+    src: 'p07-circles',
+    move: 'fit',
   },
   {
     id: 'p7-goodluck',
@@ -1674,9 +1671,9 @@ export const SHOTS = [
     id: 'p9-stay',
     t0: 806.1,
     t1: 810.1,
-    kind: 'type',
-    bg: 'grid',
-    lines: [{ text: 'stay with *no paying users*', at: 808.0, cls: 'mid', accent: 'pink' }],
+    kind: 'image',
+    src: 'p09-silence',
+    move: 'fit',
   },
   {
     id: 'p9-record',
@@ -1896,19 +1893,27 @@ export const SHOTS = [
     ],
   },
   {
-    id: 'p10-analytics',
+    id: 'p10-visitors',
     t0: 939.5,
+    t1: 946.5,
+    kind: 'image',
+    src: 'p10-visitors',
+    move: 'fit',
+    cap: false,
+  },
+  {
+    id: 'p10-analytics',
+    t0: 946.5,
     t1: 953.5,
     kind: 'board',
     graph: 'chips',
     label: 'in one place',
     items: [
-      { text: 'what visitors do' },
       { text: 'your customers' },
       { text: 'payments' },
       { text: 'a marketing team', hot: true },
     ],
-    stagger: 2.4,
+    stagger: 1.6,
     cap: false,
   },
   {
@@ -1945,12 +1950,9 @@ export const SHOTS = [
     id: 'p10-10years',
     t0: 970.0,
     t1: 983.0,
-    kind: 'type',
-    bg: 'glow',
-    lines: [
-      { text: '*10 years ago*: a team and investor cash', at: 971.9, cls: 'small' },
-      { text: '*TODAY*: one weekend', at: 978.3, cls: 'mid' },
-    ],
+    kind: 'image',
+    src: 'p10-beforeafter',
+    move: 'fit',
   },
   {
     id: 'p10-genz',
@@ -1979,12 +1981,9 @@ export const SHOTS = [
     id: 'p10-laptop',
     t0: 999.5,
     t1: 1007.3,
-    kind: 'type',
-    bg: 'grid',
-    lines: [
-      { text: 'an app sitting on your *laptop*', at: 1001.0, cls: 'small' },
-      { text: 'stop *guessing* how to grow it', at: 1003.3, cls: 'mid' },
-    ],
+    kind: 'image',
+    src: 'p10-continue',
+    move: 'fit',
   },
   {
     id: 'p10-idle',
@@ -2043,13 +2042,10 @@ export const SHOTS = [
     id: 'p10-out',
     t0: 1046.3,
     t1: 1048.957,
-    kind: 'type',
-    bg: 'grid',
-    trans: { in: 'flash' },
-    lines: [
-      { text: 'SUBSCRIBE \u00b7 *ADGENTIC DEV*', at: 1046.5, cls: 'mid' },
-      { text: 'see you in the next one', at: 1048.1, cls: 'small' },
-    ],
+    kind: 'image',
+    src: 'p10-endscreen',
+    move: 'fit',
+    cap: false,
   },
 ];
 
@@ -2059,7 +2055,8 @@ const SELF_LETTERED = new Set([
   'p01-the-trap', 'p01-the-lie', 'p02-incentives', 'p02-engineered', 'p02-revenue-zero',
   'p03-echo-chamber', 'p04-casino', 'p04-trap', 'p06-hide-behind-code', 'p07-jackma-police',
   'p07-jackma-jobs', 'p07-jackma-harvard', 'p07-jackma-pivot', 'p07-rejection-winners',
-  'p08-escape-plan', 'p10-atai', 'p10-hours',
+  'p08-escape-plan', 'p10-atai', 'p10-hours', 'p04-flatline', 'p07-circles',
+  'p09-silence', 'p10-beforeafter', 'p10-visitors', 'p10-continue', 'p10-endscreen',
 ]);
 for (const shot of SHOTS) {
   if (shot.kind === 'logos' || (shot.kind === 'image' && SELF_LETTERED.has(shot.src))) shot.cap = false;

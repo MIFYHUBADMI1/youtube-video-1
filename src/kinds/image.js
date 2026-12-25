@@ -7,6 +7,7 @@ import { el, rich, clamp, lerp, inv, easeInOut } from '../lib/util.js';
  * them look like they are floating.
  */
 const MOVES = {
+  fit:    { z: [1, 1] },
   hold:   { z: [1.03, 1.035] },
   push:   { z: [1.02, 1.11] },
   pushIn: { z: [1.06, 1.2] },
