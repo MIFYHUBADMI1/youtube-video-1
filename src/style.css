@@ -193,6 +193,7 @@ html, body {
 /* inverted card: white plane, dark type, same accents */
 .shot-type.paper { background: #f2f5ff; }
 .shot-type.paper .line > span { color: #0a0f1c; }
+.shot-type.paper .line > span .accent { color: #2f5fd0; text-shadow: none; }
 .shot-type.paper .kicker { color: rgba(10, 15, 28, 0.45); }
 .shot-type.paper .sub { color: rgba(10, 15, 28, 0.6); }
 .shot-type.paper .bg { opacity: 0.4; }

@@ -117,7 +117,9 @@ export const SHOTS = [
     ],
   },
 
-  { id: 'wont', t0: 34.96, t1: 37.24, kind: 'image', src: 'no-customers', move: 'push' },
+  { id: 'wont', t0: 34.96, t1: 37.24, kind: 'type', bg: 'grid',
+    lines: [{ text: 'CUSTOMERS WILL *MAGICALLY*', at: 35.3, cls: 'mid' },
+            { text: 'SHOW UP', at: 36.0, cls: 'mid' }] },
   {
     id: 'wont-punch',
     t0: 37.24,
@@ -128,229 +130,330 @@ export const SHOTS = [
     lines: [{ text: 'THEY *WON\u2019T*.', at: 37.26, cls: 'huge', accent: 'pink' }],
   },
 
-  { id: 'startup', t0: 38.34, t1: 41.12, kind: 'image', src: 'effort-vs-results', move: 'pull' },
+  /* ------------------------------------------- the thesis, cinematic ---- */
+  { id: 'p2-hobby', t0: 38.34, t1: 41.12, kind: 'image', src: 'p02-revenue-zero', move: 'pushIn' },
   {
-    id: 'hobby',
+    id: 'p2-hobby-type',
     t0: 41.12,
-    t1: 44.18,
+    t1: 43.94,
     kind: 'type',
     bg: 'glow',
     lines: [
-      { text: 'YOU HAVE', at: 41.2, cls: 'small' },
-      { text: 'AN EXPENSIVE *HOBBY*', at: 41.9, accent: 'amber' },
+      { text: 'BROKE DEVELOPERS', at: 41.54, cls: 'mid' },
+      { text: 'CLAPPING AT EACH OTHER', at: 42.84, cls: 'mid' },
     ],
   },
-  { id: 'checks', t0: 44.18, t1: 47.04, kind: 'image', src: 'effort-vs-results', move: 'hold' },
+
+  /* the subscription checks leave your account whether or not anyone buys */
+  { id: 'p2-bills', t0: 43.94, t1: 47.04, kind: 'image', src: 'p02-engineered', move: 'driftR' },
 
   {
-    id: 'next-12',
+    id: 'p2-roadmap',
     t0: 47.04,
     t1: 53.18,
     kind: 'type',
     bg: 'grid',
-    kicker: 'In the next',
-    lines: [{ text: '12 MINUTES', at: 47.5, cls: 'huge' }],
-    sub: 'why building in public is engineered to keep you at *zero*',
-    subAt: 50.4,
+    kicker: 'the next 12 minutes',
+    lines: [
+      { text: 'WHY IT\u2019S *ENGINEERED*', at: 48.78 },
+      { text: 'TO KEEP YOU AT *ZERO*', at: 51.44 },
+    ],
   },
-
   {
-    id: 'roadmap',
+    id: 'p2-trap',
     t0: 53.18,
-    t1: 59.5,
-    kind: 'board',
-    graph: 'steps',
-    label: 'What we are breaking down',
-    items: [
-      { n: '01', text: 'The exact 30-day trap' },
-      { n: '02', text: 'The four-step playbook' },
-      { n: '03', text: 'The outreach script' },
+    t1: 58.34,
+    kind: 'type',
+    bg: 'glow',
+    lines: [
+      { text: 'THE EXACT', at: 54.12, cls: 'mid' },
+      { text: '*30-DAY TRAP*', at: 54.98, cls: 'huge', accent: 'pink' },
     ],
-    stagger: 0.9,
+    sub: 'almost every AI builder falls into',
+    subAt: 56.06,
   },
-
   {
-    id: 'script-tease',
-    t0: 59.5,
-    t1: 65.88,
-    kind: 'ui',
-    app: 'email',
-    list: [
-      { who: 'Summit Dental', subj: 'Re: appointment reminders', unread: true },
-      { who: 'Northside Salon', subj: 'Re: your Sunday invoices', unread: true },
-      { who: 'Bright Smiles', subj: 'Re: double bookings' },
+    id: 'p2-playbook',
+    t0: 58.34,
+    t1: 62.26,
+    kind: 'type',
+    bg: 'grid',
+    paper: true,
+    lines: [
+      { text: 'THE FOUR-STEP *PLAYBOOK*', at: 58.68 },
+      { text: 'and the exact outreach script', at: 60.8, cls: 'small' },
     ],
-    text:
-      'Hi Dana — I saw you are still taking bookings by phone.\n\n' +
-      'I built a small thing that stops double bookings at the front desk.\n\n' +
-      'It takes 20 minutes to set up. Want me to do it for you?\n\n' +
-      'Just reply yes and it is done.',
-    cps: 30,
+  },
+  {
+    id: 'p2-script',
+    t0: 62.26,
+    t1: 65.88,
+    kind: 'type',
+    bg: 'stripe',
+    kicker: 'the script',
+    lines: [
+      { text: 'to get strangers to', at: 62.36, cls: 'mono' },
+      { text: 'PULL OUT THEIR *CARD*', at: 64.36, cls: 'mid', accent: 'pink' },
+    ],
   },
 
+  /* ------------------------------------------------ part one, slate ---- */
   {
     id: 'part-one',
     t0: 65.88,
-    t1: 71.0,
+    t1: 69.96,
     kind: 'slate',
     num: 'Part one',
     title: 'THE LOOKS CLEAN\nBRO *ECONOMY*',
     sub: 'what building in public actually looks like',
   },
-
-  { id: 'p1-feed', t0: 71.0, t1: 73.4, kind: 'image', src: 'feed-grid', move: 'driftL' },
   {
-    id: 'p1-95',
-    t0: 73.4,
-    t1: 76.5,
-    kind: 'board',
-    graph: 'counter',
-    label: 'Building in public, honestly',
-    value: 95,
-    suffix: '%',
-    caption: 'of people, not of outcomes',
-  },
-
-  {
-    id: 'p1-friday',
-    t0: 76.5,
-    t1: 80.08,
+    id: 'p3-95',
+    t0: 69.96,
+    t1: 75.4,
     kind: 'type',
     bg: 'glow',
     lines: [
-      { text: 'IDEA ON *FRIDAY*', at: 76.9 },
-      { text: 'SHIPPED BY *SUNDAY*', at: 78.7 },
+      { text: 'WHAT IT ACTUALLY', at: 70.62 },
+      { text: '*LOOKS LIKE*', at: 72.4, accent: 'pink' },
     ],
+    sub: 'for *95%* of people',
+    subAt: 73.62,
   },
 
-  { id: 'p1-prompt', t0: 80.08, t1: 86.22, kind: 'image', src: 'vibe-tools', move: 'orbit' },
+  /* friday idea, sunday app */
   {
-    id: 'p1-darkmode',
-    t0: 86.22,
-    t1: 89.0,
+    id: 'p3-weekend',
+    t0: 75.4,
+    t1: 80.62,
     kind: 'type',
     bg: 'grid',
     lines: [
-      { text: 'ADD *DARK MODE*', at: 86.4 },
-      { text: 'obviously', at: 87.6, cls: 'mono' },
+      { text: 'FRIDAY NIGHT: AN *IDEA*', at: 76.46 },
+      { text: 'SUNDAY: A WHOLE *APP*', at: 78.72 },
     ],
-    sub: 'nobody can use an app in light mode',
-    subAt: 87.9,
   },
 
-  { id: 'p1-record', t0: 89.0, t1: 94.24, kind: 'image', src: 'phone-feed', fit: 'phone', move: 'rise' },
-
-  { id: 'p1-notifs', t0: 94.24, t1: 99.0, kind: 'image', src: 'comments-superclean', move: 'push' },
-  { id: 'p1-stack', t0: 99.0, t1: 102.32, kind: 'image', src: 'comments-clean', move: 'hold' },
-  { id: 'p1-feed2', t0: 102.32, t1: 106.0, kind: 'image', src: 'feed-grid', move: 'driftR' },
+  /* polish the buttons, tweak the spacing */
   {
-    id: 'p1-dopamine',
-    t0: 106.0,
-    t1: 108.38,
+    id: 'p3-polish',
+    t0: 80.62,
+    t1: 84.58,
     kind: 'type',
     bg: 'glow',
-    trans: { in: 'flash' },
-    lines: [{ text: '*DOPAMINE*', at: 106.05, cls: 'huge', accent: 'lime' }],
+    lines: [
+      { text: 'POLISH THE *BUTTONS*', at: 81.88, cls: 'mid' },
+      { text: 'TWEAK THE *SPACING*', at: 83.24, cls: 'mid' },
+    ],
   },
-
   {
-    id: 'p1-sayit',
-    t0: 108.38,
-    t1: 115.02,
+    id: 'p3-darkmode',
+    t0: 84.58,
+    t1: 90.18,
     kind: 'type',
     bg: 'grid',
-    kicker: 'The part nobody says out loud',
+    paper: true,
     lines: [
-      { text: 'YOUR CUSTOMERS', at: 110.4 },
-      { text: 'ARE NOT ON', at: 112.0, cls: 'small' },
-      { text: '*TECH TWITTER*', at: 112.9, accent: 'pink' },
+      { text: 'ADD *DARK MODE*', at: 84.96 },
+      { text: 'because *light mode* is unusable', at: 87.14, cls: 'small' },
     ],
   },
 
+  /* the 15-second video, and the wait */
   {
-    id: 'p1-test',
-    t0: 115.02,
-    t1: 118.2,
+    id: 'p3-video',
+    t0: 90.18,
+    t1: 95.84,
     kind: 'type',
     bg: 'glow',
-    lines: [{ text: 'LET\u2019S *TEST* THIS.', at: 115.2 }],
+    lines: [
+      { text: 'A SLICK *15-SECOND* VIDEO', at: 91.56 },
+      { text: 'posted, then *wait*', at: 93.9, cls: 'small' },
+    ],
   },
   {
-    id: 'p1-dental',
-    t0: 118.2,
-    t1: 121.84,
+    id: 'p3-notifs',
+    t0: 95.84,
+    t1: 99.78,
+    kind: 'type',
+    bg: 'grid',
+    lines: [
+      { text: '10 MINUTES LATER', at: 96.76, cls: 'mono' },
+      { text: '*NOTIFICATIONS*', at: 98.38, cls: 'mid' },
+    ],
+  },
+  {
+    id: 'p3-quotes',
+    t0: 99.78,
+    t1: 104.92,
+    kind: 'type',
+    bg: 'glow',
+    lines: [
+      { text: '\u201cFIRE *UI!*\u201d', at: 99.78 },
+      { text: '\u201cLOVE THE *GRADIENTS*, BRO!\u201d', at: 101.48 },
+      { text: '\u201cWHAT *STACK*?\u201d', at: 103.14 },
+    ],
+  },
+  {
+    id: 'p3-dopamine',
+    t0: 104.92,
+    t1: 110.58,
+    kind: 'type',
+    bg: 'grid',
+    lines: [
+      { text: 'A MASSIVE HIT OF', at: 105.84, cls: 'mid' },
+      { text: '*DOPAMINE*', at: 106.74, cls: 'huge', accent: 'pink', pop: true },
+    ],
+    sub: 'you feel like you\u2019re in *Silicon Valley*',
+    subAt: 108.5,
+  },
+
+  /* the turn */
+  {
+    id: 'p3-outloud',
+    t0: 110.58,
+    t1: 114.22,
     kind: 'type',
     bg: 'stripe',
     lines: [
-      { text: 'AN APPOINTMENT REMINDER APP', at: 118.4, cls: 'small' },
-      { text: 'for local *dental clinics*', at: 119.9, cls: 'small' },
+      { text: 'THE PART NOBODY', at: 111.64, cls: 'small' },
+      { text: 'SAYS *OUT LOUD*', at: 112.9 },
     ],
   },
+  { id: 'p3-echochamber', t0: 114.22, t1: 120.24, kind: 'image', src: 'p03-echo-chamber', move: 'pushIn' },
   {
-    id: 'p1-ohio',
+    id: 'p3-test',
+    t0: 120.24,
+    t1: 121.84,
+    kind: 'type',
+    bg: 'grid',
+    trans: { in: 'flash' },
+    lines: [{ text: 'LET\u2019S *TEST* THIS.', at: 120.4, cls: 'huge' }],
+  },
+
+  /* the dentist in ohio */
+  {
+    id: 'p3-clinics',
     t0: 121.84,
     t1: 126.36,
     kind: 'type',
-    bg: 'grid',
-    lines: [
-      { text: 'A DENTIST IN OHIO', at: 122.4 },
-      { text: 'IS NOT SCROLLING X', at: 124.0, cls: 'small' },
-      { text: 'AT *MIDNIGHT*', at: 125.2, cls: 'small' },
-    ],
+    bg: 'glow',
+    kicker: 'an appointment reminder app',
+    lines: [{ text: 'FOR LOCAL *DENTAL CLINICS*', at: 122.78, cls: 'mid' }],
   },
   {
-    id: 'p1-supabase',
+    id: 'p3-dentist',
     t0: 126.36,
-    t1: 133.12,
+    t1: 127.82,
+    kind: 'type',
+    bg: 'glow',
+    trans: { in: 'flash' },
+    lines: [{ text: 'A BUSY DENTIST IN *OHIO*', at: 126.4, cls: 'mid' }],
+  },
+  {
+    id: 'p3-scrolling',
+    t0: 127.82,
+    t1: 132.62,
     kind: 'type',
     bg: 'glow',
     lines: [
-      { text: 'DO THEY KNOW WHAT *SUPABASE* IS?', at: 126.6, cls: 'small' },
-      { text: 'DO THEY CARE THAT *CLAUDE*', at: 129.6, cls: 'small' },
-      { text: 'WROTE YOUR BACKEND?', at: 131.4, cls: 'small' },
+      { text: 'SCROLLING X AT *MIDNIGHT*', at: 128.12, cls: 'mid' },
+      { text: 'looking at your *Tailwind*?', at: 130.3, cls: 'small' },
     ],
   },
   {
-    id: 'p1-no',
-    t0: 133.12,
-    t1: 136.4,
+    id: 'p3-supabase',
+    t0: 132.62,
+    t1: 138.34,
     kind: 'type',
     bg: 'grid',
-    lines: [{ text: 'NO.', at: 133.3, cls: 'huge' }],
+    lines: [
+      { text: 'DO THEY KNOW WHAT', at: 133.12, cls: 'small' },
+      { text: '*SUPABASE* IS?', at: 133.38 },
+      { text: 'DO THEY CARE *CLAUDE* WROTE IT?', at: 135.66, cls: 'small' },
+    ],
   },
   {
-    id: 'p1-stamp',
-    t0: 136.4,
-    t1: 139.92,
-    kind: 'stamp',
-    src: 'no-customers',
-    text: 'NOBODY CARES',
-    sub: 'tech stack · dark mode · shipped in a weekend',
-    delay: 0.12,
+    id: 'p3-no',
+    t0: 138.34,
+    t1: 139.28,
+    kind: 'type',
+    bg: 'glow',
+    trans: { in: 'flash' },
+    lines: [{ text: '*NO.*', at: 138.4, cls: 'huge', accent: 'pink', pop: true }],
   },
   {
-    id: 'p1-care',
-    t0: 139.92,
-    t1: 144.62,
+    id: 'p3-dontcare',
+    t0: 139.28,
+    t1: 146.62,
+    kind: 'type',
+    bg: 'grid',
+    lines: [
+      { text: 'NOT YOUR *STACK*', at: 140.34 },
+      { text: 'NOT YOUR *DARK MODE*', at: 142.2 },
+      { text: 'NOT YOUR *WEEKEND*', at: 144.96 },
+    ],
+  },
+  {
+    id: 'p3-cleanings',
+    t0: 146.62,
+    t1: 151.78,
+    kind: 'type',
+    bg: 'glow',
+    paper: true,
+    lines: [
+      { text: 'THEY WANT NO MISSED', at: 147.9, cls: 'small' },
+      { text: '9 A.M. *CLEANINGS*', at: 148.46 },
+    ],
+  },
+  {
+    id: 'p3-updates',
+    t0: 151.78,
+    t1: 156.28,
+    kind: 'type',
+    bg: 'grid',
+    lines: [
+      { text: 'POSTING *PRODUCT UPDATES*', at: 152.24 },
+      { text: 'to a feed full of *other developers*', at: 154.34, cls: 'small' },
+    ],
+  },
+  {
+    id: 'p3-talentshow',
+    t0: 156.28,
+    t1: 159.22,
     kind: 'type',
     bg: 'glow',
     lines: [
-      { text: 'NOT YOUR TECH STACK.', at: 140.1, cls: 'small' },
-      { text: 'NOT YOUR DARK MODE.', at: 141.6, cls: 'small' },
-      { text: 'NOT YOUR *WEEKEND*.', at: 143.0, cls: 'small', accent: 'pink' },
+      { text: 'A *TALENT SHOW*', at: 156.3 },
+      { text: 'for an audience that will', at: 157.3, cls: 'small' },
+      { text: '*NEVER BUY A TICKET*', at: 158.14, accent: 'pink' },
     ],
   },
   {
-    id: 'p1-cleanings',
-    t0: 144.62,
-    t1: 149.96,
+    id: 'p3-applause',
+    t0: 159.22,
+    t1: 164.1,
     kind: 'type',
-    bg: 'grid',
+    bg: 'glow',
     lines: [
-      { text: 'THEY WANT PATIENTS', at: 144.9, cls: 'small' },
-      { text: 'TO STOP MISSING', at: 146.6, cls: 'small' },
-      { text: '*9 A.M. CLEANINGS*', at: 148.2 },
+      { text: 'REAL PROGRESS', at: 160.36, cls: 'mid' },
+      { text: 'FOR *CHEAP APPLAUSE*', at: 162.04, cls: 'mid', accent: 'pink' },
     ],
   },
-  { id: 'p1-updates', t0: 149.96, t1: 155.0, kind: 'image', src: 'feed-grid', move: 'driftL' },
 ];
+
+/* A card that arrives before its first cue is a blank frame. Slide each type
+   shot onto its own first cue and let the shot before it hold the extra beat. */
+for (let i = 1; i < SHOTS.length; i++) {
+  const shot = SHOTS[i];
+  const cue = shot.lines?.[0]?.at;
+  if (shot.kind !== 'type' || cue == null) continue;
+  const lead = cue - shot.t0;
+  if (lead <= 0.25) continue;
+  const start = cue - 0.1;
+  if (start - SHOTS[i - 1].t0 < 0.6 || shot.t1 - start < 0.6) continue;
+  shot.t0 = start;
+  SHOTS[i - 1].t1 = start;
+}
+
+export const DURATION = 1048.957;
