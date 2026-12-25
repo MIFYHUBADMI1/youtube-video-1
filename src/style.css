@@ -204,6 +204,37 @@ html, body {
     linear-gradient(to bottom, rgba(10, 15, 28, 0.07) 1px, transparent 1px);
 }
 
+/* a nameplate for a person on screen */
+.shot-image .tag {
+  position: absolute;
+  left: 74px;
+  bottom: 96px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px 14px 20px;
+  border-radius: 999px;
+  background: rgba(8, 11, 18, 0.62);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--mono);
+  font-size: 20px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(242, 245, 255, 0.82);
+  opacity: 0;
+}
+.shot-image .tag::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 14px var(--blue);
+}
+.shot-image .tag .accent { color: var(--paper); }
+
 /* ---------------------------------------------------------- logos ---- */
 .shot-logos { display: grid; place-items: center; }
 .shot-logos .stack { display: flex; flex-direction: column; align-items: center; gap: 44px; }

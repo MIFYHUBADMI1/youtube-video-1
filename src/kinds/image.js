@@ -1,4 +1,4 @@
-import { el, clamp, lerp, easeInOut } from '../lib/util.js';
+import { el, rich, clamp, lerp, inv, easeInOut } from '../lib/util.js';
 
 /**
  * Camera moves for stills. Every move starts and ends still, so a cut between
@@ -45,6 +45,13 @@ export function build(shot) {
   }
 
   root.appendChild(cam);
+  let tag = null;
+  if (shot.tag) {
+    tag = el('div', 'tag');
+    rich(tag, shot.tag);
+    root.appendChild(tag);
+  }
+
   const sheen = el('div', 'sheen');
   root.appendChild(sheen);
   root.appendChild(el('div', 'shade'));
@@ -61,6 +68,10 @@ export function build(shot) {
       const y = lerp(move.y?.[0] ?? 0, move.y?.[1] ?? 0, p);
       const ry = lerp(move.ry?.[0] ?? 0, move.ry?.[1] ?? 0, p);
       cam.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${z.toFixed(4)}) rotateY(${ry.toFixed(3)}deg)`;
+      if (tag) {
+        const at = shot.tagAt ?? shot.t0 + 0.5;
+        tag.style.opacity = clamp(inv(at, at + 0.6, t)).toFixed(3);
+      }
       sheen.style.setProperty('--sx', `${(50 + 26 * Math.sin(t * 0.32)).toFixed(1)}%`);
       sheen.style.setProperty('--sy', `${(38 + 14 * Math.cos(t * 0.24)).toFixed(1)}%`);
     },
