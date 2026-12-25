@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Pick a look</title>
+<link rel="stylesheet" href="./public/fonts/fonts.css" />
+<link rel="stylesheet" href="./src/style.css" />
+<style>
+  #pick {
+    position: absolute;
+    left: 72px;
+    bottom: 40px;
+    z-index: 60;
+    font-family: var(--mono);
+    font-size: 20px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(242, 245, 255, 0.6);
+    display: flex;
+    gap: 26px;
+    align-items: center;
+  }
+  #pick b { color: #fff; }
+  #pick span { cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); }
+  #pick span.on { border-color: var(--blue); color: #fff; background: rgba(91,140,255,.16); }
+  #cap-inner .w { color: inherit; }
+  body.light #caps, body.light #fx, body.light #hud { display: none; }
+  body.light #pick { color: rgba(20,26,38,.5); }
+  body.light #pick span { border-color: rgba(20,26,38,.18); }
+  body.light #pick span.on { color: #141A26; background: rgba(20,26,38,.08); border-color: #141A26; }
+</style>
+</head>
+<body>
+  <div id="fit">
+    <div id="stage">
+      <div id="scene"></div>
+      <div id="fx">
+        <div id="grain"></div>
+        <div id="vignette"></div>
+        <div id="flash"></div>
+      </div>
+      <div id="hud"><div id="tag">Pick a look</div></div>
+      <div id="caps"><div id="cap-inner"></div></div>
+      <div id="pick">
+        <b>1 2 3</b>
+        <span data-i="0">A · cinematic</span>
+        <span data-i="1">B · kinetic type</span>
+        <span data-i="2">C · editorial</span>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./src/compare.js"></script>
+</body>
+</html>
