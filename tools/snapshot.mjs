@@ -1,7 +1,9 @@
-import { chromium } from 'playwright';
-import fs from 'node:fs';
+/** PNG stills for review: node tools/snapshot.mjs 3 12 30.5 */
 
-const times = process.argv.slice(2).map(Number);
+import fs from 'node:fs';
+import { chromium } from 'playwright';
+
+const times = process.argv.slice(2).map(Number).filter((n) => !Number.isNaN(n));
 const outDir = '/tmp/frames';
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -17,9 +19,9 @@ await page.waitForFunction(() => window.__ready === true, { timeout: 30000 });
 
 for (const t of times) {
   await page.evaluate((tt) => window.__renderFrame(tt), t);
-  const name = `f_${String(t).padStart(7, '0')}.png`;
+  const name = `t${t.toFixed(2).padStart(8, '0')}.png`;
   await page.screenshot({ path: `${outDir}/${name}` });
-  console.log('shot', name);
+  console.log(`${outDir}/${name}`);
 }
 
 if (errors.length) {

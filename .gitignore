@@ -4,3 +4,7 @@ out/
 frames/
 *.webm
 *.mp4
+
+# never commit GitHub 2FA recovery codes
+github-recovery-codes.txt
+*.txt.bak

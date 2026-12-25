@@ -22,6 +22,7 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.mp4': 'video/mp4',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
