@@ -7,6 +7,7 @@ import { build as buildBoard } from './kinds/board.js';
 import { build as buildUI } from './kinds/ui.js';
 import { build as buildSlate } from './kinds/slate.js';
 import { build as buildStamp } from './kinds/stamp.js';
+import { build as buildEditorial } from './kinds/editorial.js';
 import { build as buildPlaceholder } from './kinds/placeholder.js';
 
 const BUILDERS = {
@@ -16,6 +17,7 @@ const BUILDERS = {
   ui: buildUI,
   slate: buildSlate,
   stamp: buildStamp,
+  editorial: buildEditorial,
   placeholder: buildPlaceholder,
 };
 
@@ -154,6 +156,7 @@ function setTime(t) {
     // Big type and chapter slates already say the words; a caption under them
     // is pure duplication. Every other shot keeps the karaoke band.
     const capOn = shot.cap ?? !(shot.kind === 'type' || shot.kind === 'slate');
+    document.body.classList.toggle('light-shot', Boolean(shot.light || shot.paper || shot.kind === 'editorial'));
     caps.setEnabled(capOn);
     caps.update(time);
   }
