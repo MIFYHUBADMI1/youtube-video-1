@@ -1,4 +1,5 @@
-import { SHOTS, CHAPTERS } from './shots.js';
+import { SHOTS } from './shots.js';
+import { PARTS } from './parts.js';
 import { captions } from './lib/captions.js';
 import { clamp, timecode, fitStage } from './lib/util.js';
 import { build as buildImage } from './kinds/image.js';
@@ -122,21 +123,15 @@ function overlay(t, shot) {
 }
 
 function hud(t) {
-  let chapter = CHAPTERS[0];
-  let index = 0;
-  for (let i = 0; i < CHAPTERS.length; i++) {
-    if (CHAPTERS[i].t <= t) {
-      chapter = CHAPTERS[i];
-      index = i;
-    }
+  let label = '';
+  for (const part of PARTS) {
+    if (part.t0 <= t) label = `${String(part.n).padStart(2, '0')} \u00b7 ${part.title}`;
   }
-  const label = chapter.label;
   if (tag.dataset.label !== label) {
     tag.dataset.label = label;
     tag.textContent = label;
   }
   prog.style.width = `${((t / DURATION) * 100).toFixed(2)}%`;
-  void index;
 }
 
 /* ---------------------------------------------------------------- clock */
@@ -169,7 +164,8 @@ function setTime(t) {
 
 function fitPreview() {
   if (RENDER) return;
-  fitStage(stage, 72);
+  const chrome = document.getElementById('chrome');
+  fitStage(stage, (chrome?.offsetHeight ?? 96) + 26);
 }
 
 async function boot() {
@@ -199,80 +195,101 @@ async function boot() {
   window.__duration = DURATION;
   window.__ready = true;
 
-  if (!RENDER) startPlayer();
+  if (!RENDER) {
+    startPlayer();
+    fitPreview();
+    // the chapter strip grows the chrome after first paint
+    new ResizeObserver(fitPreview).observe(document.getElementById('chrome'));
+  }
 }
 
 /* --------------------------------------------------------------- player */
 
 function startPlayer() {
   const audio = document.getElementById('voice');
-  const play = document.getElementById('play');
+  const playBtn = document.getElementById('play');
   const mute = document.getElementById('mute');
   const scrub = document.getElementById('scrub');
   const clock = document.getElementById('clock');
+  const startOverlay = document.getElementById('start');
+  const chapters = document.getElementById('chapters');
 
   scrub.max = String(Math.round(DURATION * 10));
+
   let playing = false;
-  let manual = 0;
+  let manual = Math.max(0, Number(new URLSearchParams(location.search).get('t') || 0));
+
+  const buttons = PARTS.map((part) => {
+    const b = document.createElement('button');
+    b.textContent = `${part.n} \u00b7 ${part.short}`;
+    b.title = `${timecode(part.t0)} \u2013 ${timecode(part.t1)}`;
+    b.addEventListener('click', () => seek(part.t0));
+    chapters.appendChild(b);
+    return b;
+  });
 
   const paint = () => {
     const t = playing ? audio.currentTime : manual;
     setTime(t);
     scrub.value = String(Math.round(t * 10));
     clock.textContent = `${timecode(t)} / ${timecode(DURATION)}`;
+    const active = PARTS.findIndex((p) => t >= p.t0 && t < p.t1);
+    buttons.forEach((b, i) => b.classList.toggle('on', i === active));
   };
 
-  const loop = () => {
+  const seek = (t) => {
+    manual = Math.max(0, Math.min(DURATION, t));
+    if (audio.readyState > 0) audio.currentTime = manual;
     paint();
-    if (playing) requestAnimationFrame(loop);
   };
 
   const toggle = () => {
+    startOverlay.classList.add('off');
     if (playing) {
       audio.pause();
       playing = false;
-      play.textContent = '▶';
-    } else {
-      audio.currentTime = manual;
-      audio.play();
-      playing = true;
-      play.textContent = '❚❚';
-      requestAnimationFrame(loop);
+      playBtn.textContent = '\u25b6';
+      return;
     }
+    if (audio.readyState > 0) audio.currentTime = manual;
+    audio.play().catch(() => {});
+    playing = true;
+    playBtn.textContent = '\u275a\u275a';
+    const loop = () => {
+      paint();
+      if (playing) requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
   };
 
-  play.addEventListener('click', toggle);
+  playBtn.addEventListener('click', toggle);
+  startOverlay.addEventListener('click', toggle);
   mute.addEventListener('click', () => {
     audio.muted = !audio.muted;
-    mute.textContent = audio.muted ? '🔇' : '🔊';
+    mute.textContent = audio.muted ? 'MUTED' : 'AUDIO';
+    mute.classList.toggle('on', audio.muted);
   });
-  scrub.addEventListener('input', () => {
-    manual = Number(scrub.value) / 10;
-    if (playing) audio.currentTime = manual;
-    if (!playing) paint();
-  });
+
+  scrub.addEventListener('input', () => seek(Number(scrub.value) / 10));
   audio.addEventListener('timeupdate', () => {
     if (playing) manual = audio.currentTime;
   });
   audio.addEventListener('ended', () => {
     playing = false;
-    play.textContent = '▶';
+    playBtn.textContent = '\u25b6';
   });
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault();
       toggle();
-    }
-    if (e.code === 'ArrowRight') {
-      manual = Math.min(DURATION, manual + 5);
-      audio.currentTime = manual;
-      if (!playing) paint();
-    }
-    if (e.code === 'ArrowLeft') {
-      manual = Math.max(0, manual - 5);
-      audio.currentTime = manual;
-      if (!playing) paint();
+    } else if (e.code === 'ArrowRight') {
+      seek(manual + 5);
+    } else if (e.code === 'ArrowLeft') {
+      seek(manual - 5);
+    } else if (e.key === ']' || e.key === '[') {
+      const i = Math.max(0, PARTS.findIndex((p) => manual >= p.t0 && manual < p.t1));
+      seek(PARTS[Math.max(0, Math.min(PARTS.length - 1, i + (e.key === ']' ? 1 : -1)))].t0);
     }
   });
 

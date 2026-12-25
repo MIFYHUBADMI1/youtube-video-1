@@ -6,16 +6,6 @@
  * every cue time is taken from the word-timed transcript, not from the script.
  */
 
-export const CHAPTERS = [
-  { t: 0, label: '00 · Cold open' },
-  { t: 65.88, label: '01 · The looks clean bro economy' },
-  { t: 164.1, label: '02 · The 30-day AI token casino' },
-  { t: 357.6, label: '03 · Emma takes over' },
-  { t: 379.4, label: '04 · Hiding behind the code' },
-  { t: 557.3, label: '05 · The four-step escape plan' },
-  { t: 852.6, label: '06 · Running the business' },
-];
-
 export const SHOTS = [
   /* ---------------------------------------------------- cold open ---- */
   {

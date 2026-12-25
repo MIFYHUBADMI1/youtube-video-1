@@ -24,14 +24,19 @@
     </div>
   </div>
 
+  <div id="start"><div class="box"><span class="k">test cut</span><span class="b">▶</span><span class="h">click or press space</span></div></div>
+
   <div id="chrome">
-    <button id="play" class="btn" aria-label="Play / pause">▶</button>
-    <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
-    <span id="clock">0:00 / 0:00</span>
-    <button id="mute" class="btn" aria-label="Mute">🔊</button>
+    <div class="row">
+      <button id="play" class="btn" aria-label="Play / pause">▶</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+      <span id="clock">0:00 / 0:00</span>
+      <button id="mute" class="btn wide" aria-label="Mute">AUDIO</button>
+    </div>
+    <div id="chapters"></div>
   </div>
 
-  <audio id="voice" preload="auto" src="./full%20video%20audio.mp3"></audio>
+  <audio id="voice" preload="auto" src="./audio/master.m4a"></audio>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
