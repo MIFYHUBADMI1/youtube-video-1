@@ -82,16 +82,14 @@ export const SHOTS = [
     id: 'k-tools',
     t0: 24.08,
     t1: 28.72,
-    kind: 'board',
-    graph: 'chips',
-    label: 'if you are using',
+    kind: 'logos',
+    kicker: 'if you are using',
     items: [
-      { text: 'Cursor' },
-      { text: 'Lovable' },
-      { text: 'Bolt' },
-      { text: 'anything at all' },
+      { src: 'cursor', bg: '#0c0c0f', at: 24.9 },
+      { src: 'lovable', bg: '#ffffff', at: 25.6 },
+      { src: 'bolt', fit: 'cover', at: 26.3 },
+      { text: 'anything at all', at: 27.0 },
     ],
-    stagger: 0.72,
   },
   {
     id: 'lie',
@@ -451,27 +449,17 @@ export const SHOTS = [
     title: 'THE 30-DAY\nAI TOKEN *CASINO*',
     sub: 'a cycle that pays everyone but you',
   },
+  { id: 'p4-casino', t0: 168.06, t1: 171.08, kind: 'image', src: 'p04-casino', move: 'pushIn' },
   {
     id: 'p4-luck',
-    t0: 168.06,
-    t1: 175.4,
+    t0: 171.08,
+    t1: 173.42,
     kind: 'type',
     bg: 'grid',
-    lines: [
-      { text: 'THIS ISN\u2019T *BAD LUCK*', at: 171.08 },
-      { text: 'it\u2019s good business', at: 172.52, cls: 'small' },
-      { text: 'for everyone *except you*', at: 173.42, cls: 'small' },
-    ],
-  },
-  {
-    id: 'p4-incentives',
-    t0: 175.4,
-    t1: 177.24,
-    kind: 'type',
-    bg: 'glow',
     trans: { in: 'flash' },
-    lines: [{ text: 'FOLLOW THE *INCENTIVES*', at: 176.06, cls: 'huge' }],
+    lines: [{ text: 'THIS ISN\u2019T *BAD LUCK*', at: 171.1, cls: 'mid' }],
   },
+  { id: 'p4-incentives', t0: 173.42, t1: 177.24, kind: 'image', src: 'p02-incentives', move: 'pushIn' },
   {
     id: 'p4-algos',
     t0: 177.24,
@@ -487,13 +475,18 @@ export const SHOTS = [
     id: 'p4-platforms',
     t0: 184.08,
     t1: 188.1,
-    kind: 'type',
-    bg: 'glow',
-    kicker: 'and the tools?',
-    lines: [
-      { text: 'THE AI *CODING PLATFORMS*', at: 184.54, cls: 'mid' },
-      { text: '*WIN BIGGEST*', at: 186.6, cls: 'huge', accent: 'pink' },
+    kind: 'logos',
+    kicker: 'and the AI coding platforms?',
+    title: 'THEY *WIN BIGGEST*',
+    items: [
+      { src: 'cursor', bg: '#0c0c0f', at: 184.5 },
+      { src: 'bolt', fit: 'cover', at: 184.72 },
+      { src: 'lovable', bg: '#ffffff', at: 184.94 },
+      { src: 'antigravity', bg: '#000000', at: 185.16 },
+      { src: 'replit', bg: '#ffffff', at: 185.38 },
     ],
+    note: 'your token bill is their revenue',
+    noteAt: 186.9,
   },
   {
     id: 'p4-pitch',
@@ -509,7 +502,7 @@ export const SHOTS = [
   },
 
   /* the whole board, then each week in turn */
-  { id: 'p4-map', t0: 194.16, t1: 197.94, kind: 'image', src: 'p04-casino', move: 'pushIn' },
+  { id: 'p4-map', t0: 194.16, t1: 197.94, kind: 'image', src: 'p04-trap', move: 'pushIn' },
   {
     id: 'p4-week1',
     t0: 197.94,
@@ -613,6 +606,18 @@ export const SHOTS = [
     ],
   },
 ];
+
+/* Infographic boards carry their own words, so a karaoke band under them is
+   just noise. Photographs still need the caption. */
+const SELF_LETTERED = new Set([
+  'p01-the-trap', 'p01-the-lie', 'p02-incentives', 'p02-engineered', 'p02-revenue-zero',
+  'p03-echo-chamber', 'p04-casino', 'p04-trap', 'p06-hide-behind-code', 'p07-jackma-police',
+  'p07-jackma-jobs', 'p07-jackma-harvard', 'p07-jackma-pivot', 'p07-rejection-winners',
+  'p08-escape-plan', 'p10-atai', 'p10-hours',
+]);
+for (const shot of SHOTS) {
+  if (shot.kind === 'logos' || (shot.kind === 'image' && SELF_LETTERED.has(shot.src))) shot.cap = false;
+}
 
 /* A card that arrives before its first cue is a blank frame. Slide each type
    shot onto its own first cue and let the shot before it hold the extra beat. */

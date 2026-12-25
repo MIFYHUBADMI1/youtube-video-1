@@ -204,6 +204,44 @@ html, body {
     linear-gradient(to bottom, rgba(10, 15, 28, 0.07) 1px, transparent 1px);
 }
 
+/* ---------------------------------------------------------- logos ---- */
+.shot-logos { display: grid; place-items: center; }
+.shot-logos .stack { display: flex; flex-direction: column; align-items: center; gap: 44px; }
+.shot-logos .kicker {
+  font-family: var(--mono);
+  font-size: 20px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(242, 245, 255, 0.45);
+}
+.shot-logos .head { font-size: 92px; font-weight: 800; letter-spacing: -0.04em; color: var(--paper); text-align: center; line-height: 1.05; }
+.shot-logos .head .accent { color: var(--blue); text-shadow: 0 0 64px rgba(91, 140, 255, 0.4); }
+.shot-logos .row { display: flex; align-items: center; gap: 30px; }
+.shot-logos .chip {
+  width: 300px;
+  height: 180px;
+  border-radius: 26px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5);
+  will-change: transform, opacity;
+}
+.shot-logos .chip img { display: block; width: 100%; height: 100%; }
+.shot-logos .chip.word {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(242, 245, 255, 0.8);
+  font-family: var(--mono);
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0 18px;
+  box-shadow: none;
+}
+.shot-logos .note { font-size: 30px; font-weight: 500; color: rgba(242, 245, 255, 0.5); }
+.shot-logos .note .accent { color: var(--paper); font-weight: 700; }
+
 /* ------------------------------------------------------ editorial ---- */
 .shot-editorial {
   background: #f1ede4;

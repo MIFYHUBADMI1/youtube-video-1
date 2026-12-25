@@ -9,6 +9,7 @@ import { build as buildUI } from './kinds/ui.js';
 import { build as buildSlate } from './kinds/slate.js';
 import { build as buildStamp } from './kinds/stamp.js';
 import { build as buildEditorial } from './kinds/editorial.js';
+import { build as buildLogos } from './kinds/logos.js';
 import { build as buildPlaceholder } from './kinds/placeholder.js';
 
 const BUILDERS = {
@@ -19,6 +20,7 @@ const BUILDERS = {
   slate: buildSlate,
   stamp: buildStamp,
   editorial: buildEditorial,
+  logos: buildLogos,
   placeholder: buildPlaceholder,
 };
 
@@ -177,7 +179,10 @@ async function boot() {
   caps = captions(data.segments, capsRoot);
 
   const sources = new Set();
-  for (const s of SHOTS) if (s.src) sources.add(`assets/plate/${s.src}.jpg`);
+  for (const s of SHOTS) {
+    if (s.src) sources.add(`assets/plate/${s.src}.jpg`);
+    for (const item of s.items || []) if (item.src) sources.add(`assets/logo/${item.src}.png`);
+  }
   await Promise.all(
     [...sources].map(
       (src) =>
@@ -296,5 +301,11 @@ function startPlayer() {
   paint();
 }
 
-window.__renderFrame = (t) => setTime(t);
+/* Resolves only once every image in the mounted shot has decoded, so a capture
+   can never catch a chip or a plate half-painted. */
+window.__renderFrame = async (t) => {
+  setTime(t);
+  await Promise.all([...document.images].map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+};
 boot();
