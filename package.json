@@ -1,25 +1,16 @@
 {
   "name": "looks-clean-bro-visuals",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Code-driven open-world visuals for the \"looks clean, bro\" voiceover",
-  "main": "index.js",
   "scripts": {
     "serve": "node tools/serve.mjs 12000",
-    "render": "node tools/render.mjs",
-    "render:preview": "node tools/render.mjs --seconds 60",
     "snapshot": "node tools/snapshot.mjs",
+    "render": "node tools/render.mjs",
+    "render:preview": "node tools/render.mjs --seconds 60 --out preview.mp4",
+    "plates": "python3 tools/plates.py",
     "transcribe": "python3 tools/transcribe.py"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/MIFYHUBADMI1/youtube-video-1.git"
-  },
-  "keywords": [],
   "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/MIFYHUBADMI1/youtube-video-1/issues"
-  },
-  "homepage": "https://github.com/MIFYHUBADMI1/youtube-video-1#readme",
   "devDependencies": {
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@ffprobe-installer/ffprobe": "^2.1.2",

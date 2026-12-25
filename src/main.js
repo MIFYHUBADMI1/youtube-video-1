@@ -1,185 +1,281 @@
-import { Scene } from './scene.js';
-import { CHAPTERS, DURATION } from './cues.js';
+import { SHOTS, CHAPTERS } from './shots.js';
+import { captions } from './lib/captions.js';
+import { clamp, timecode } from './lib/util.js';
+import { build as buildImage } from './kinds/image.js';
+import { build as buildType } from './kinds/type.js';
+import { build as buildBoard } from './kinds/board.js';
+import { build as buildUI } from './kinds/ui.js';
+import { build as buildSlate } from './kinds/slate.js';
+import { build as buildStamp } from './kinds/stamp.js';
+import { build as buildPlaceholder } from './kinds/placeholder.js';
 
-const params = new URLSearchParams(location.search);
-const RENDER_MODE = params.has('render');
-const canvas = document.getElementById('stage');
-const audio = document.getElementById('voice');
-const playBtn = document.getElementById('play');
-const scrub = document.getElementById('scrub');
-const clock = document.getElementById('clock');
-const muteBtn = document.getElementById('mute');
-const exportBtn = document.getElementById('export');
-
-if (RENDER_MODE) document.body.classList.add('render');
-
-const scene = new Scene(canvas);
-window.scene = scene;
-window.__duration = DURATION;
-
-const fmt = (s) => {
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${String(sec).padStart(2, '0')}`;
+const BUILDERS = {
+  image: buildImage,
+  type: buildType,
+  board: buildBoard,
+  ui: buildUI,
+  slate: buildSlate,
+  stamp: buildStamp,
+  placeholder: buildPlaceholder,
 };
 
+const RENDER = new URLSearchParams(location.search).has('render');
+const DURATION = 1048.957;
+
+const stage = document.getElementById('stage');
+const scene = document.getElementById('scene');
+const flash = document.getElementById('flash');
+const grain = document.getElementById('grain');
+const tag = document.getElementById('tag');
+const prog = document.querySelector('#prog i');
+const capsRoot = document.getElementById('cap-inner');
+const capsBox = document.getElementById('caps');
+
+/* ------------------------------------------------------------ shot list */
+
+function withGaps(shots, end) {
+  const out = [];
+  let cursor = 0;
+  for (const s of shots) {
+    if (s.t0 > cursor + 0.04) out.push({ id: `gap-${cursor}`, t0: cursor, t1: s.t0, kind: 'placeholder' });
+    out.push(s);
+    cursor = Math.max(cursor, s.t1);
+  }
+  if (cursor < end) out.push({ id: `gap-${cursor}`, t0: cursor, t1: end, kind: 'placeholder' });
+  return out.sort((a, b) => a.t0 - b.t0);
+}
+
+const TIMELINE = withGaps(SHOTS, DURATION);
+
+function shotAt(t) {
+  let lo = 0;
+  let hi = TIMELINE.length - 1;
+  let hit = TIMELINE[0];
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (TIMELINE[mid].t0 <= t) {
+      hit = TIMELINE[mid];
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return hit;
+}
+
+/* --------------------------------------------------------------- grain */
+
+function grainTile() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const g = c.getContext('2d');
+  const img = g.createImageData(160, 160);
+  let seed = 0x9e3779b9;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const v = (seed >>> 24) & 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+grain.style.backgroundImage = `url(${grainTile()})`;
+grain.style.backgroundSize = '160px 160px';
+
+/* ------------------------------------------------------------- mounting */
+
+let current = null;
+
+function mount(shot) {
+  if (current) current.inst.root.remove();
+  const inst = BUILDERS[shot.kind](shot);
+  scene.appendChild(inst.root);
+  current = { shot, inst };
+}
+
+function overlay(t, shot) {
+  let op = 0;
+  let color = '#fff';
+  const tin = shot.trans?.in;
+  const tout = shot.trans?.out;
+
+  if (tin === 'flash') {
+    const p = clamp((t - shot.t0) / 0.22);
+    op = 0.92 * Math.pow(1 - p, 2);
+  } else if (tin === 'dip') {
+    color = '#000';
+    op = 1 - clamp((t - shot.t0) / 0.32);
+  }
+  if (tout === 'dip') {
+    color = '#000';
+    op = Math.max(op, clamp((t - (shot.t1 - 0.32)) / 0.32));
+  } else if (tout === 'flash') {
+    op = Math.max(op, clamp((t - (shot.t1 - 0.18)) / 0.18));
+  }
+
+  flash.style.background = color;
+  flash.style.opacity = op.toFixed(3);
+}
+
+function hud(t) {
+  let chapter = CHAPTERS[0];
+  let index = 0;
+  for (let i = 0; i < CHAPTERS.length; i++) {
+    if (CHAPTERS[i].t <= t) {
+      chapter = CHAPTERS[i];
+      index = i;
+    }
+  }
+  const label = chapter.label;
+  if (tag.dataset.label !== label) {
+    tag.dataset.label = label;
+    tag.textContent = label;
+  }
+  prog.style.width = `${((t / DURATION) * 100).toFixed(2)}%`;
+  void index;
+}
+
+/* ---------------------------------------------------------------- clock */
+
+let caps = null;
+
+function setTime(t) {
+  const time = clamp(t, 0, DURATION);
+  const shot = shotAt(time);
+  if (!current || current.shot.id !== shot.id) mount(shot);
+
+  current.inst.update(time);
+  overlay(time, shot);
+  hud(time);
+
+  if (caps) {
+    // Big type and chapter slates already say the words; a caption under them
+    // is pure duplication. Every other shot keeps the karaoke band.
+    const capOn = shot.cap ?? !(shot.kind === 'type' || shot.kind === 'slate');
+    caps.setEnabled(capOn);
+    caps.update(time);
+  }
+
+  const frame = Math.round(time * 30);
+  grain.style.backgroundPosition = `${(frame * 37) % 160}px ${(frame * 61) % 160}px`;
+}
+
+/* ------------------------------------------------------------------ boot */
+
+function fitPreview() {
+  if (RENDER) return;
+  const s = Math.min(window.innerWidth / 1920, (window.innerHeight - 72) / 1080);
+  stage.style.transform = `scale(${s})`;
+}
+
 async function boot() {
-  const faces = [
-    "800 40px 'Inter'", "700 24px 'Inter'", "600 20px 'Inter'", "500 18px 'Inter'",
-    "700 16px 'JetBrains Mono'", "500 16px 'JetBrains Mono'",
-  ];
-  await Promise.all(faces.map((f) => document.fonts.load(f).catch(() => null)));
+  if (RENDER) document.body.classList.add('render');
+  fitPreview();
+  window.addEventListener('resize', fitPreview);
+
+  const data = await fetch('src/data/transcripts/full%20video%20audio.json').then((r) => r.json());
+  caps = captions(data.segments, capsRoot);
+
+  const sources = new Set();
+  for (const s of SHOTS) if (s.src) sources.add(`assets/plate/${s.src}.jpg`);
+  await Promise.all(
+    [...sources].map(
+      (src) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => (img.decode ? img.decode().then(resolve, resolve) : resolve());
+          img.onerror = resolve;
+          img.src = src;
+        }),
+    ),
+  );
   await document.fonts.ready;
 
-  try {
-    await scene.loadCaptions('./src/data/transcripts/full%20video%20audio.json');
-  } catch (err) {
-    console.warn('captions unavailable', err);
-  }
-
-  scene.resize();
-  buildChapterMarks();
-
-  if (RENDER_MODE) {
-    const t0 = Number(params.get('t') || 0);
-    scene.render(t0);
-    window.__renderFrame = (t) => scene.render(t);
-    window.__ready = true;
-    return;
-  }
-
-  const startAt = Number(params.get('t') || 0);
-  if (startAt > 0) audio.currentTime = startAt;
-
-  requestAnimationFrame(loop);
+  setTime(RENDER ? 0 : Number(new URLSearchParams(location.search).get('t') || 0));
+  window.__duration = DURATION;
   window.__ready = true;
+
+  if (!RENDER) startPlayer();
 }
 
-function loop() {
-  const t = audio.currentTime || 0;
-  scene.render(t);
-  updateChrome(t);
-  requestAnimationFrame(loop);
-}
+/* --------------------------------------------------------------- player */
 
-function updateChrome(t) {
-  scrub.value = String(Math.round((t / DURATION) * 1000));
-  scrub.style.setProperty('--p', `${(t / DURATION) * 100}%`);
-  clock.textContent = `${fmt(t)} / ${fmt(DURATION)}`;
-}
+function startPlayer() {
+  const audio = document.getElementById('voice');
+  const play = document.getElementById('play');
+  const mute = document.getElementById('mute');
+  const scrub = document.getElementById('scrub');
+  const clock = document.getElementById('clock');
 
-function buildChapterMarks() {
-  const host = document.getElementById('chapters');
-  host.innerHTML = '';
-  for (const ch of CHAPTERS.slice(1)) {
-    const i = document.createElement('i');
-    i.style.left = `${(ch.start / DURATION) * 100}%`;
-    i.title = ch.label;
-    host.appendChild(i);
-  }
-}
+  scrub.max = String(Math.round(DURATION * 10));
+  let playing = false;
+  let manual = 0;
 
-/* ------------------------------------------------------------- controls */
-
-playBtn.addEventListener('click', () => {
-  if (audio.paused) audio.play();
-  else audio.pause();
-});
-audio.addEventListener('play', () => (playBtn.textContent = '❚❚'));
-audio.addEventListener('pause', () => (playBtn.textContent = '▶'));
-
-scrub.addEventListener('input', () => {
-  audio.currentTime = (Number(scrub.value) / 1000) * DURATION;
-  if (RENDER_MODE) return;
-  scene.render(audio.currentTime);
-});
-
-muteBtn.addEventListener('click', () => {
-  audio.muted = !audio.muted;
-  muteBtn.textContent = audio.muted ? '🔇' : '🔊';
-});
-
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') {
-    e.preventDefault();
-    if (audio.paused) audio.play();
-    else audio.pause();
-  }
-  if (e.code === 'ArrowRight') audio.currentTime = Math.min(DURATION, audio.currentTime + 5);
-  if (e.code === 'ArrowLeft') audio.currentTime = Math.max(0, audio.currentTime - 5);
-});
-
-/* drag to look around the world */
-let dragging = false;
-let last = { x: 0, y: 0 };
-canvas.addEventListener('pointerdown', (e) => {
-  dragging = true;
-  last = { x: e.clientX, y: e.clientY };
-  canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
-  const dx = e.clientX - last.x;
-  const dy = e.clientY - last.y;
-  last = { x: e.clientX, y: e.clientY };
-  scene.drag.tx = Math.max(-260, Math.min(260, scene.drag.tx - dx * 1.4));
-  scene.drag.ty = Math.max(-140, Math.min(140, scene.drag.ty - dy * 1.1));
-});
-canvas.addEventListener('pointerup', () => (dragging = false));
-
-/* idle: fade the chrome away during playback */
-let idleTimer;
-function wake() {
-  document.body.classList.remove('hide-ui');
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => {
-    if (!audio.paused) document.body.classList.add('hide-ui');
-  }, 2600);
-}
-['pointermove', 'keydown'].forEach((ev) => window.addEventListener(ev, wake));
-wake();
-
-/* --------------------------------------------------------------- export */
-
-exportBtn.addEventListener('click', async () => {
-  if (!window.MediaRecorder) {
-    alert('This browser cannot record. Use the headless renderer (tools/render.mjs).');
-    return;
-  }
-  exportBtn.textContent = 'Recording…';
-  exportBtn.disabled = true;
-
-  const stream = canvas.captureStream(30);
-  const actx = new AudioContext();
-  const src = actx.createMediaElementSource(audio);
-  const dest = actx.createMediaStreamDestination();
-  src.connect(dest);
-  src.connect(actx.destination);
-  dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
-
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-    ? 'video/webm;codecs=vp9,opus'
-    : 'video/webm';
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 9_000_000 });
-  const chunks = [];
-  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  rec.onstop = () => {
-    const blob = new Blob(chunks, { type: 'video/webm' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'looks-clean-bro.webm';
-    a.click();
-    exportBtn.textContent = 'Export video';
-    exportBtn.disabled = false;
-    actx.close();
+  const paint = () => {
+    const t = playing ? audio.currentTime : manual;
+    setTime(t);
+    scrub.value = String(Math.round(t * 10));
+    clock.textContent = `${timecode(t)} / ${timecode(DURATION)}`;
   };
 
-  audio.currentTime = 0;
-  rec.start(1000);
-  await audio.play();
-  audio.onended = () => rec.stop();
-});
+  const loop = () => {
+    paint();
+    if (playing) requestAnimationFrame(loop);
+  };
 
-window.addEventListener('resize', () => scene.resize());
+  const toggle = () => {
+    if (playing) {
+      audio.pause();
+      playing = false;
+      play.textContent = '▶';
+    } else {
+      audio.currentTime = manual;
+      audio.play();
+      playing = true;
+      play.textContent = '❚❚';
+      requestAnimationFrame(loop);
+    }
+  };
 
+  play.addEventListener('click', toggle);
+  mute.addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    mute.textContent = audio.muted ? '🔇' : '🔊';
+  });
+  scrub.addEventListener('input', () => {
+    manual = Number(scrub.value) / 10;
+    if (playing) audio.currentTime = manual;
+    if (!playing) paint();
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (playing) manual = audio.currentTime;
+  });
+  audio.addEventListener('ended', () => {
+    playing = false;
+    play.textContent = '▶';
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggle();
+    }
+    if (e.code === 'ArrowRight') {
+      manual = Math.min(DURATION, manual + 5);
+      audio.currentTime = manual;
+      if (!playing) paint();
+    }
+    if (e.code === 'ArrowLeft') {
+      manual = Math.max(0, manual - 5);
+      audio.currentTime = manual;
+      if (!playing) paint();
+    }
+  });
+
+  paint();
+}
+
+window.__renderFrame = (t) => setTime(t);
 boot();
